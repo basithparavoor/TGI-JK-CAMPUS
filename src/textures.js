@@ -12,26 +12,27 @@ function makeCanvas(w, h, draw) {
   return tex;
 }
 
-export function createCampusTextures(isNight = false, isGolden = false) {
+export function createCampusTextures(lighting = 'day') {
+  const isNight = lighting === 'night';
+  const isGolden = lighting === 'golden';
   const textures = [];
-  const track = (tex) => {
-    textures.push(tex);
-    return tex;
+  const track = (t) => {
+    textures.push(t);
+    return t;
   };
 
   const pitchTex = track(
     makeCanvas(1024, 512, (ctx, w, h) => {
-      const stripes = 14;
+      const stripes = 16;
       const sw = w / stripes;
       for (let i = 0; i < stripes; i++) {
-        ctx.fillStyle = i % 2 === 0 ? '#3f8a39' : '#4a9943';
+        ctx.fillStyle = i % 2 === 0 ? '#3a8635' : '#469740';
         ctx.fillRect(i * sw, 0, sw + 1, h);
       }
-      ctx.strokeStyle = 'rgba(255,255,255,0.92)';
+      ctx.strokeStyle = 'rgba(255,255,255,0.94)';
       ctx.lineWidth = 4;
       const m = 28;
       ctx.strokeRect(m, m, w - m * 2, h - m * 2);
-      // Halfway line & center circle
       ctx.beginPath();
       ctx.moveTo(w / 2, m);
       ctx.lineTo(w / 2, h - m);
@@ -43,7 +44,6 @@ export function createCampusTextures(isNight = false, isGolden = false) {
       ctx.beginPath();
       ctx.arc(w / 2, h / 2, 5, 0, Math.PI * 2);
       ctx.fill();
-      // Left & right penalty boxes
       const pbW = 135;
       const pbH = 260;
       const gbW = 50;
@@ -52,7 +52,6 @@ export function createCampusTextures(isNight = false, isGolden = false) {
       ctx.strokeRect(m, (h - gbH) / 2, gbW, gbH);
       ctx.strokeRect(w - m - pbW, (h - pbH) / 2, pbW, pbH);
       ctx.strokeRect(w - m - gbW, (h - gbH) / 2, gbW, gbH);
-      // Penalty arcs
       ctx.beginPath();
       ctx.arc(m + 96, h / 2, 52, -0.65, 0.65);
       ctx.stroke();
@@ -64,15 +63,14 @@ export function createCampusTextures(isNight = false, isGolden = false) {
 
   const courtTex = track(
     makeCanvas(512, 512, (ctx, w, h) => {
-      ctx.fillStyle = '#b95c4b';
+      ctx.fillStyle = '#bc5d4a';
       ctx.fillRect(0, 0, w, h);
-      const pad = 44;
-      ctx.fillStyle = '#2f7f5a';
+      const pad = 42;
+      ctx.fillStyle = '#2b7d58';
       ctx.fillRect(pad, pad, w - pad * 2, h - pad * 2);
-      ctx.strokeStyle = 'rgba(255,255,255,0.92)';
+      ctx.strokeStyle = 'rgba(255,255,255,0.94)';
       ctx.lineWidth = 4;
       ctx.strokeRect(pad, pad, w - pad * 2, h - pad * 2);
-      // Singles sidelines & service boxes
       ctx.strokeRect(pad + 34, pad, w - (pad + 34) * 2, h - pad * 2);
       ctx.beginPath();
       ctx.moveTo(pad, h / 2);
@@ -89,74 +87,89 @@ export function createCampusTextures(isNight = false, isGolden = false) {
 
   const plazaTex = track(
     makeCanvas(512, 512, (ctx, w, h) => {
-      ctx.fillStyle = '#ece2cc';
+      ctx.fillStyle = '#eee3cd';
       ctx.fillRect(0, 0, w, h);
       const step = 64;
       for (let y = 0; y < h; y += step) {
         for (let x = 0; x < w; x += step) {
-          ctx.fillStyle = (x / step + y / step) % 2 === 0 ? '#efe6d2' : '#e6dac1';
+          ctx.fillStyle = (x / step + y / step) % 2 === 0 ? '#f2e9d6' : '#e6dac0';
           ctx.fillRect(x, y, step, step);
-          ctx.strokeStyle = 'rgba(176,154,116,0.32)';
+          ctx.strokeStyle = 'rgba(170,145,105,0.34)';
           ctx.lineWidth = 1.5;
           ctx.strokeRect(x, y, step, step);
+          // Subtle inner stone inlay
+          ctx.strokeStyle = 'rgba(195,170,124,0.18)';
+          ctx.strokeRect(x + 8, y + 8, step - 16, step - 16);
         }
       }
     })
   );
   plazaTex.wrapS = THREE.RepeatWrapping;
   plazaTex.wrapT = THREE.RepeatWrapping;
-  plazaTex.repeat.set(4, 4);
+  plazaTex.repeat.set(5, 5);
 
   const facadeTex = track(
-    makeCanvas(512, 256, (ctx, w, h) => {
-      ctx.fillStyle = '#f2e6cf';
+    makeCanvas(1024, 256, (ctx, w, h) => {
+      ctx.fillStyle = '#f4e9d3';
       ctx.fillRect(0, 0, w, h);
-      // Horizontal sandstone band
-      ctx.fillStyle = '#dfc394';
+      // Sandstone horizontal moldings & subtle stone courses
+      ctx.fillStyle = '#ddc08f';
       ctx.fillRect(0, 0, w, 24);
       ctx.fillRect(0, h - 22, w, 22);
-      // Arched windows across 1 floor strip
-      const cols = 8;
+      ctx.strokeStyle = 'rgba(195,167,122,0.28)';
+      ctx.lineWidth = 1.5;
+      for (let y = 48; y < h - 24; y += 36) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(w, y);
+        ctx.stroke();
+      }
+
+      const cols = 12;
       const cell = w / cols;
       for (let i = 0; i < cols; i++) {
         const cx = i * cell + cell / 2;
-        const ww = cell * 0.54;
-        const wh = 128;
-        const top = 54;
-        // Sandstone window frame
-        ctx.fillStyle = '#d3b27e';
+        const ww = cell * 0.56;
+        const wh = 136;
+        const top = 50;
+        // Carved sandstone frame
+        ctx.fillStyle = '#d3b079';
         ctx.beginPath();
-        ctx.roundRect(cx - ww / 2 - 5, top - 6, ww + 10, wh + 12, [ww / 2 + 5, ww / 2 + 5, 4, 4]);
+        ctx.roundRect(cx - ww / 2 - 6, top - 7, ww + 12, wh + 14, [ww / 2 + 6, ww / 2 + 6, 4, 4]);
         ctx.fill();
-        // Window glass
+
+        // Glazing gradient
+        const g = ctx.createLinearGradient(0, top, 0, top + wh);
         if (isNight) {
-          const g = ctx.createLinearGradient(0, top, 0, top + wh);
-          g.addColorStop(0, '#ffd889');
-          g.addColorStop(1, '#c98838');
-          ctx.fillStyle = g;
+          g.addColorStop(0, '#ffe19a');
+          g.addColorStop(1, '#c98632');
         } else if (isGolden) {
-          const g = ctx.createLinearGradient(0, top, 0, top + wh);
-          g.addColorStop(0, '#ffdfa0');
-          g.addColorStop(1, '#587b88');
-          ctx.fillStyle = g;
+          g.addColorStop(0, '#ffe1a3');
+          g.addColorStop(1, '#587e8c');
         } else {
-          const g = ctx.createLinearGradient(0, top, 0, top + wh);
-          g.addColorStop(0, '#375866');
-          g.addColorStop(1, '#5f8998');
-          ctx.fillStyle = g;
+          g.addColorStop(0, '#2c4c5b');
+          g.addColorStop(1, '#5d8b9b');
         }
+        ctx.fillStyle = g;
         ctx.beginPath();
         ctx.roundRect(cx - ww / 2, top, ww, wh, [ww / 2, ww / 2, 2, 2]);
         ctx.fill();
-        // Mullions
-        ctx.strokeStyle = 'rgba(244,234,213,0.75)';
+
+        // Geometric arch mullion tracery
+        ctx.strokeStyle = 'rgba(246,236,214,0.8)';
         ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.moveTo(cx, top + 8);
+        ctx.moveTo(cx, top + 6);
         ctx.lineTo(cx, top + wh);
-        ctx.moveTo(cx - ww / 2, top + wh * 0.52);
-        ctx.lineTo(cx + ww / 2, top + wh * 0.52);
+        ctx.moveTo(cx - ww / 2, top + wh * 0.45);
+        ctx.lineTo(cx + ww / 2, top + wh * 0.45);
+        ctx.moveTo(cx - ww / 2, top + wh * 0.72);
+        ctx.lineTo(cx + ww / 2, top + wh * 0.72);
         ctx.stroke();
+
+        // Bronze balcony sill bar
+        ctx.fillStyle = '#70583c';
+        ctx.fillRect(cx - ww / 2 - 4, top + wh + 2, ww + 8, 6);
       }
     })
   );
@@ -165,9 +178,9 @@ export function createCampusTextures(isNight = false, isGolden = false) {
 
   const solarTex = track(
     makeCanvas(256, 256, (ctx, w, h) => {
-      ctx.fillStyle = '#193256';
+      ctx.fillStyle = '#152d50';
       ctx.fillRect(0, 0, w, h);
-      ctx.strokeStyle = '#73a2da';
+      ctx.strokeStyle = '#7daee6';
       ctx.lineWidth = 2;
       for (let x = 0; x <= w; x += 32) {
         ctx.beginPath();
@@ -187,14 +200,14 @@ export function createCampusTextures(isNight = false, isGolden = false) {
   const domeTex = track(
     makeCanvas(512, 256, (ctx, w, h) => {
       const grad = ctx.createLinearGradient(0, 0, 0, h);
-      grad.addColorStop(0, '#f3d77f');
-      grad.addColorStop(0.5, '#d5a846');
-      grad.addColorStop(1, '#9e7423');
+      grad.addColorStop(0, '#fae08c');
+      grad.addColorStop(0.5, '#d7aa44');
+      grad.addColorStop(1, '#9c7120');
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, w, h);
-      ctx.strokeStyle = 'rgba(255,248,214,0.45)';
+      ctx.strokeStyle = 'rgba(255,248,214,0.48)';
       ctx.lineWidth = 2;
-      const step = 32;
+      const step = 28;
       for (let x = -h; x < w + h; x += step) {
         ctx.beginPath();
         ctx.moveTo(x, 0);
@@ -207,44 +220,57 @@ export function createCampusTextures(isNight = false, isGolden = false) {
   );
 
   const wallPanelTex = track(
-    makeCanvas(256, 128, (ctx, w, h) => {
-      ctx.fillStyle = '#e7cfa5';
+    makeCanvas(512, 128, (ctx, w, h) => {
+      ctx.fillStyle = '#e8d0a4';
       ctx.fillRect(0, 0, w, h);
-      ctx.fillStyle = '#d3b27f';
+      ctx.fillStyle = '#cfa972';
       ctx.fillRect(0, 0, w, 14);
       ctx.fillRect(0, h - 12, w, 12);
-      // Recessed arch relief
-      for (let i = 0; i < 4; i++) {
+      // Islamic geometric recessed arch & jaali diamond motif
+      for (let i = 0; i < 8; i++) {
         const cx = i * 64 + 32;
-        ctx.fillStyle = '#c9a671';
+        ctx.fillStyle = '#c49d64';
         ctx.beginPath();
-        ctx.roundRect(cx - 20, 26, 40, 74, [20, 20, 2, 2]);
+        ctx.roundRect(cx - 21, 24, 42, 78, [21, 21, 2, 2]);
         ctx.fill();
-        ctx.fillStyle = '#dec090';
+        ctx.fillStyle = '#dfc191';
         ctx.beginPath();
-        ctx.roundRect(cx - 15, 32, 30, 64, [15, 15, 2, 2]);
+        ctx.roundRect(cx - 16, 30, 32, 68, [16, 16, 2, 2]);
         ctx.fill();
+        ctx.strokeStyle = 'rgba(130, 96, 52, 0.35)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(cx, 38);
+        ctx.lineTo(cx + 10, 62);
+        ctx.lineTo(cx, 86);
+        ctx.lineTo(cx - 10, 62);
+        ctx.closePath();
+        ctx.stroke();
       }
     })
   );
   wallPanelTex.wrapS = THREE.RepeatWrapping;
 
-  const signTex = track(
-    makeCanvas(512, 128, (ctx, w, h) => {
-      ctx.fillStyle = '#183728';
-      ctx.fillRect(0, 0, w, h);
-      ctx.strokeStyle = '#d9b86c';
-      ctx.lineWidth = 4;
-      ctx.strokeRect(6, 6, w - 12, h - 12);
-      ctx.fillStyle = '#f6e7bd';
-      ctx.textAlign = 'center';
-      ctx.font = 'bold 34px Georgia, serif';
-      ctx.fillText('THAIBA GARDEN', w / 2, 58);
-      ctx.fillStyle = '#d4b876';
-      ctx.font = 'bold 20px sans-serif';
-      ctx.fillText('CENTRAL CAMPUS · JHARKHAND', w / 2, 94);
-    })
-  );
+  const makeGateSign = (subtitle) =>
+    track(
+      makeCanvas(512, 128, (ctx, w, h) => {
+        ctx.fillStyle = '#153324';
+        ctx.fillRect(0, 0, w, h);
+        ctx.strokeStyle = '#dfc072';
+        ctx.lineWidth = 4;
+        ctx.strokeRect(6, 6, w - 12, h - 12);
+        ctx.fillStyle = '#f8e9c1';
+        ctx.textAlign = 'center';
+        ctx.font = 'bold 34px Georgia, serif';
+        ctx.fillText('THAIBA GARDEN', w / 2, 56);
+        ctx.fillStyle = '#d8bc78';
+        ctx.font = 'bold 20px sans-serif';
+        ctx.fillText(subtitle, w / 2, 92);
+      })
+    );
+
+  const mainGateSignTex = makeGateSign('MAIN CAMPUS · 20 ACRES');
+  const girlsGateSignTex = makeGateSign("GIRLS' CAMPUS · 5 ACRES");
 
   return {
     pitchTex,
@@ -254,7 +280,8 @@ export function createCampusTextures(isNight = false, isGolden = false) {
     solarTex,
     domeTex,
     wallPanelTex,
-    signTex,
+    mainGateSignTex,
+    girlsGateSignTex,
     disposeAll: () => textures.forEach((t) => t.dispose()),
   };
 }
