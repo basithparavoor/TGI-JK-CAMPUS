@@ -7,6 +7,8 @@ import {
   RotateCcw,
   Tag,
   ChevronRight,
+  ChevronUp,
+  ChevronDown,
   X,
   Menu,
   Compass,
@@ -27,6 +29,7 @@ import {
   Archive,
   Box,
   Image as ImageIcon,
+  DoorOpen,
 } from 'lucide-react';
 import CampusScene from './CampusScene.jsx';
 import {
@@ -68,6 +71,7 @@ export default function App() {
   const [activePreset, setActivePreset] = useState('master');
   const [flyoverActive, setFlyoverActive] = useState(false);
   const [measurePoints, setMeasurePoints] = useState([]);
+  const [sheetExpanded, setSheetExpanded] = useState(false);
 
   const [search, setSearch] = useState('');
   const [menuOpen, setMenuOpen] = useState(false);
@@ -83,7 +87,6 @@ export default function App() {
     setTimeout(() => setToast(''), 3200);
   };
 
-  // Initial load from IndexedDB with non-destructive schema migration
   useEffect(() => {
     (async () => {
       try {
@@ -98,7 +101,6 @@ export default function App() {
 
           if (isOldSchema) {
             await saveMigrationBackup(saved);
-            // Preserve custom user buildings and merge user edits onto matching IDs
             const oldById = Object.fromEntries(saved.buildings.map((b) => [b.id, b]));
             const merged = SEED_BUILDINGS.map((seed) => {
               const prev = oldById[seed.id];
@@ -106,7 +108,10 @@ export default function App() {
                 ? {
                     ...seed,
                     name: prev.name || seed.name,
-                    description: prev.description && !prev.description.includes('Conceptual building massing') ? prev.description : seed.description,
+                    description:
+                      prev.description && !prev.description.includes('Conceptual building massing')
+                        ? prev.description
+                        : seed.description,
                     status: prev.status && prev.status !== 'Conceptual' ? prev.status : seed.status,
                     customImage: prev.customImage || '',
                     customModelName: prev.customModelName || '',
@@ -116,14 +121,18 @@ export default function App() {
             const seedIds = new Set(SEED_BUILDINGS.map((s) => s.id));
             const customBuildings = saved.buildings
               .filter((b) => !seedIds.has(b.id))
-              .map((b) => ({ ...b, campus: b.campus || 'main_campus', category: b.category || 'academic', rotDeg: b.rotDeg || 0 }));
+              .map((b) => ({
+                ...b,
+                campus: b.campus || 'main_campus',
+                category: b.category || 'academic',
+                rotDeg: b.rotDeg || 0,
+              }));
             setBuildings([...merged, ...customBuildings]);
           } else {
             setBuildings(saved.buildings);
           }
-          if (Array.isArray(saved.zones) && saved.zones.length) {
-            // Keep v2 zones if migrated
-            if ((saved.schemaVersion || 0) >= CURRENT_SCHEMA_VERSION) setZones(saved.zones);
+          if (Array.isArray(saved.zones) && saved.zones.length && (saved.schemaVersion || 0) >= CURRENT_SCHEMA_VERSION) {
+            setZones(saved.zones);
           }
           if (Array.isArray(saved.presets) && saved.presets.length) {
             setPresets(saved.presets);
@@ -137,7 +146,6 @@ export default function App() {
     })();
   }, []);
 
-  // Autosave to IndexedDB & LocalStorage
   useEffect(() => {
     writeLocalSettings(settings);
   }, [settings]);
@@ -175,17 +183,43 @@ export default function App() {
   const toggleSetting = (key) => setSettings((s) => ({ ...s, [key]: !s[key] }));
   const updateSetting = (key, val) => setSettings((s) => ({ ...s, [key]: val }));
 
+  const cycleLighting = () => {
+    const order = ['day', 'golden', 'night'];
+    const idx = order.indexOf(settings.lighting);
+    updateSetting('lighting', order[(idx + 1) % order.length]);
+  };
+
   const selectBuilding = (b) => {
     setFlyoverActive(false);
     setSelectedId(b.id);
     setSelectedFloor(null);
+    setSheetExpanded(false);
     setActivePreset('');
     setMenuOpen(false);
     const x = Number(b.x) || 0;
     const z = Number(b.z) || 0;
-    const dist = Math.max(46, Math.max(b.w || 24, b.d || 18) * 1.45);
+    const dist = Math.max(44, Math.max(b.w || 24, b.d || 18) * 1.4);
     const dirZ = b.campus === 'girls_campus' ? -1 : 1;
-    sceneApi?.flyTo([x, 4, z], [x + dist * 0.45, dist * 0.72, z + dirZ * dist]);
+    sceneApi?.flyTo([x, 4, z], [x + dist * 0.45, dist * 0.7, z + dirZ * dist]);
+  };
+
+  const openFloorInterior = (b, floor) => {
+    if (!b) return;
+    setFlyoverActive(false);
+    setSelectedFloor(floor);
+    setSheetExpanded(false);
+    const x = Number(b.x) || 0;
+    const z = Number(b.z) || 0;
+    if (floor === null) {
+      const dist = Math.max(44, Math.max(b.w || 24, b.d || 18) * 1.4);
+      const dirZ = b.campus === 'girls_campus' ? -1 : 1;
+      sceneApi?.flyTo([x, 4, z], [x + dist * 0.45, dist * 0.7, z + dirZ * dist]);
+    } else {
+      const baseY = 0.6 + (floor - 1) * 3.2;
+      const dist = Math.max(22, Math.max(b.w || 24, b.d || 18) * 0.92);
+      const dirZ = b.campus === 'girls_campus' ? -1 : 1;
+      sceneApi?.flyTo([x, baseY + 1.2, z], [x + dist * 0.35, baseY + dist * 0.85, z + dirZ * dist * 0.75]);
+    }
   };
 
   const applyPreset = (p) => {
@@ -205,7 +239,7 @@ export default function App() {
     updateSetting('walkMode', next);
     if (next) {
       sceneApi?.enterWalkMode();
-      notify('Walk Mode active: Use WASD or Arrow keys to walk along the boulevard.');
+      notify('Walk Mode active: Use WASD/Arrows or on-screen controls.');
     }
   };
 
@@ -216,7 +250,7 @@ export default function App() {
       sceneApi?.clearMeasure();
       setMeasurePoints([]);
     } else {
-      notify('Measurement Mode: Click two points on the site to measure distance.');
+      notify('Measurement Mode: Tap two points on the ground to measure.');
     }
   };
 
@@ -289,6 +323,7 @@ export default function App() {
       });
     }
     setSelectedId(null);
+    setSelectedFloor(null);
     notify('Building removed locally.');
   };
 
@@ -336,6 +371,7 @@ export default function App() {
       if (Array.isArray(data.presets)) setPresets(data.presets);
       if (data.settings) setSettings({ ...DEFAULT_SETTINGS, ...data.settings });
       setSelectedId(null);
+      setSelectedFloor(null);
       notify('Campus workspace restored from backup.');
     } catch (err) {
       notify(err.message || 'Invalid backup file.');
@@ -345,12 +381,13 @@ export default function App() {
   };
 
   const resetMasterPlan = () => {
-    if (!confirm('Restore the default 25-acre Dual-Campus Master Plan? Export a backup first if you have local changes.')) return;
+    if (!confirm('Restore the default 25-acre Dual-Campus Master Plan? Export a backup first if needed.')) return;
     setBuildings(SEED_BUILDINGS);
     setZones(ZONES);
     setPresets(CAMERA_PRESETS);
     setSettings(DEFAULT_SETTINGS);
     setSelectedId(null);
+    setSelectedFloor(null);
     notify('Default 25-acre Master Plan restored.');
   };
 
@@ -362,7 +399,13 @@ export default function App() {
     return { metres: m.toFixed(1), feet: (m * 3.28084).toFixed(0) };
   }, [measurePoints]);
 
+  const isIndoorCapable =
+    selectedBuilding && !['stadium', 'courts', 'pitch'].includes(selectedBuilding.archType);
   const isDarkViewport = settings.lighting === 'night';
+
+  const sendWalkKey = (code, down) => {
+    window.dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', { code }));
+  };
 
   return (
     <div className="app-shell">
@@ -399,40 +442,40 @@ export default function App() {
         <div className="top-actions">
           <button
             className={`icon-btn ${settings.walkMode ? 'btn-active' : ''}`}
-            title="First-person walking mode (WASD)"
+            title="Walk mode"
             onClick={toggleWalkMode}
           >
             <Footprints size={17} />
           </button>
           <button
             className={`icon-btn ${flyoverActive ? 'btn-active' : ''}`}
-            title="Aerial flyover mode"
+            title="Aerial flyover"
             onClick={() => setFlyoverActive((v) => !v)}
           >
             <Plane size={17} />
           </button>
           <button
             className={`icon-btn ${settings.measureMode ? 'btn-active' : ''}`}
-            title="Measure distance between points"
+            title="Measure distance"
             onClick={toggleMeasureMode}
           >
             <Ruler size={17} />
           </button>
           <button
             className={`icon-btn ${adminOpen ? 'btn-active' : ''}`}
-            title="Manage buildings, GLB models & backups"
+            title="Manage & backups"
             onClick={() => setAdminOpen((v) => !v)}
           >
             <Settings2 size={17} />
           </button>
           <button
-            className="icon-btn"
-            title="Reset to 25-Acre Master Plan"
+            className="icon-btn desktop-only"
+            title="Reset overview"
             onClick={() => applyPreset(presets[0])}
           >
             <RotateCcw size={17} />
           </button>
-          <button className="menu-btn" onClick={() => setMenuOpen(!menuOpen)}>
+          <button className="menu-btn" aria-label="Open campus menu" onClick={() => setMenuOpen(!menuOpen)}>
             <Menu size={18} />
           </button>
         </div>
@@ -489,7 +532,7 @@ export default function App() {
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search 32 buildings, labs, hostels..."
+              placeholder="Search 32 buildings, rooms, labs..."
             />
             {search && (
               <button onClick={() => setSearch('')}>
@@ -605,6 +648,8 @@ export default function App() {
           </div>
         </aside>
 
+        {menuOpen && <div className="drawer-scrim" onClick={() => setMenuOpen(false)} />}
+
         <section className="viewport">
           <CampusScene
             buildings={buildings}
@@ -639,10 +684,10 @@ export default function App() {
               <Ruler size={14} />
               <span>
                 {measuredDistance
-                  ? `Measured Distance: ${measuredDistance.metres} m (${measuredDistance.feet} ft)`
+                  ? `Distance: ${measuredDistance.metres} m (${measuredDistance.feet} ft)`
                   : measurePoints.length === 1
-                  ? 'Click second point on the 3D ground...'
-                  : 'Click two points on the ground to measure'}
+                  ? 'Tap second point...'
+                  : 'Tap two points to measure'}
               </span>
               <button
                 onClick={() => {
@@ -656,19 +701,62 @@ export default function App() {
           )}
 
           {settings.walkMode && (
-            <div className="walk-banner">
-              <Footprints size={14} />
-              <span>Walk Mode: WASD / Arrow Keys to walk · Drag to look ·</span>
-              <button onClick={toggleWalkMode}>Exit Walk</button>
-            </div>
+            <>
+              <div className="walk-banner">
+                <Footprints size={14} />
+                <span>Walk Mode · Drag to look</span>
+                <button onClick={toggleWalkMode}>Exit</button>
+              </div>
+              <div className="touch-walk-pad" aria-label="Touch walking controls">
+                <button
+                  onPointerDown={() => sendWalkKey('KeyW', true)}
+                  onPointerUp={() => sendWalkKey('KeyW', false)}
+                  onPointerLeave={() => sendWalkKey('KeyW', false)}
+                >
+                  ▲
+                </button>
+                <div className="pad-mid">
+                  <button
+                    onPointerDown={() => sendWalkKey('KeyA', true)}
+                    onPointerUp={() => sendWalkKey('KeyA', false)}
+                    onPointerLeave={() => sendWalkKey('KeyA', false)}
+                  >
+                    ◀
+                  </button>
+                  <button
+                    onPointerDown={() => sendWalkKey('KeyS', true)}
+                    onPointerUp={() => sendWalkKey('KeyS', false)}
+                    onPointerLeave={() => sendWalkKey('KeyS', false)}
+                  >
+                    ▼
+                  </button>
+                  <button
+                    onPointerDown={() => sendWalkKey('KeyD', true)}
+                    onPointerUp={() => sendWalkKey('KeyD', false)}
+                    onPointerLeave={() => sendWalkKey('KeyD', false)}
+                  >
+                    ▶
+                  </button>
+                </div>
+              </div>
+            </>
           )}
 
           {selectedBuilding && (
-            <div className="detail-card">
+            <div className={`detail-card ${sheetExpanded ? 'expanded' : ''}`}>
+              <button
+                className="sheet-grab"
+                aria-label="Expand or collapse building details"
+                onClick={() => setSheetExpanded((v) => !v)}
+              >
+                <span />
+                {sheetExpanded ? <ChevronDown size={14} /> : <ChevronUp size={14} />}
+              </button>
+
               <div className="detail-top">
                 <span className="eyebrow">
                   {selectedBuilding.campus === 'girls_campus'
-                    ? 'GIRLS CAMPUS · 5 ACRES'
+                    ? 'GIRLS CAMPUS · 5 ACRES · 18°'
                     : 'MAIN CAMPUS · 20 ACRES'}
                 </span>
                 <div className="detail-nav">
@@ -685,13 +773,55 @@ export default function App() {
                       </button>
                     </>
                   )}
-                  <button aria-label="Close" onClick={() => setSelectedId(null)}>
+                  <button
+                    aria-label="Close"
+                    onClick={() => {
+                      setSelectedId(null);
+                      setSelectedFloor(null);
+                    }}
+                  >
                     <X size={16} />
                   </button>
                 </div>
               </div>
 
               <h2>{selectedBuilding.name}</h2>
+
+              {isIndoorCapable && (
+                <div className="floor-bar">
+                  <div className="floor-bar-head">
+                    <span>
+                      <DoorOpen size={13} /> INSIDE CUTAWAY &amp; ROOMS
+                    </span>
+                    <button
+                      className={`inside-cta ${selectedFloor ? 'active' : ''}`}
+                      onClick={() =>
+                        openFloorInterior(selectedBuilding, selectedFloor ? null : 1)
+                      }
+                    >
+                      {selectedFloor ? 'Exit Inside' : 'View Inside'}
+                    </button>
+                  </div>
+                  <div className="floor-chips">
+                    <button
+                      className={selectedFloor === null ? 'active' : ''}
+                      onClick={() => openFloorInterior(selectedBuilding, null)}
+                    >
+                      Exterior
+                    </button>
+                    {Array.from({ length: selectedBuilding.floors }, (_, i) => i + 1).map((f) => (
+                      <button
+                        key={f}
+                        className={selectedFloor === f ? 'active' : ''}
+                        onClick={() => openFloorInterior(selectedBuilding, f)}
+                      >
+                        Floor {f}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               <p className="detail-summary">{selectedBuilding.description}</p>
 
               {selectedBuilding.customImage && (
@@ -723,29 +853,6 @@ export default function App() {
                 </div>
               </div>
 
-              {selectedBuilding.floors > 1 && (
-                <div className="floor-bar">
-                  <span>EXPLORE FLOOR</span>
-                  <div className="floor-chips">
-                    <button
-                      className={selectedFloor === null ? 'active' : ''}
-                      onClick={() => setSelectedFloor(null)}
-                    >
-                      All
-                    </button>
-                    {Array.from({ length: selectedBuilding.floors }, (_, i) => i + 1).map((f) => (
-                      <button
-                        key={f}
-                        className={selectedFloor === f ? 'active' : ''}
-                        onClick={() => setSelectedFloor(f)}
-                      >
-                        F{f}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
-
               <div className="section-label" style={{ marginTop: 12, marginBottom: 7 }}>
                 INTERNAL SPACES &amp; FACILITIES
               </div>
@@ -760,7 +867,7 @@ export default function App() {
 
               <div className="card-foot">
                 <button className="foot-link" onClick={() => selectBuilding(selectedBuilding)}>
-                  <Compass size={13} /> Focus Camera
+                  <Compass size={13} /> Focus Exterior
                 </button>
                 <span>
                   {selectedBuilding.customModelName
@@ -827,11 +934,40 @@ export default function App() {
             <Move3D size={14} />
             {hoveredBuilding ? (
               <span>
-                Click to inspect <strong>{hoveredBuilding.name}</strong>
+                Tap to inspect <strong>{hoveredBuilding.name}</strong>
               </span>
             ) : (
-              <span>Drag to orbit · Scroll to zoom · Click any building to inspect</span>
+              <span>Drag to orbit · Pinch/Scroll to zoom · Tap any building for inside rooms</span>
             )}
+          </div>
+
+          {/* Mobile Quick Dock */}
+          <div className="mobile-dock">
+            <button onClick={() => setMenuOpen(true)}>
+              <Building2 size={16} />
+              <span>Explore</span>
+            </button>
+            <button onClick={cycleLighting}>
+              {settings.lighting === 'night' ? (
+                <Moon size={16} />
+              ) : settings.lighting === 'golden' ? (
+                <Sunset size={16} />
+              ) : (
+                <Sun size={16} />
+              )}
+              <span>{settings.lighting}</span>
+            </button>
+            <button
+              className={settings.walkMode ? 'active' : ''}
+              onClick={toggleWalkMode}
+            >
+              <Footprints size={16} />
+              <span>Walk</span>
+            </button>
+            <button onClick={() => applyPreset(presets[0])}>
+              <RotateCcw size={16} />
+              <span>Overview</span>
+            </button>
           </div>
         </section>
       </main>

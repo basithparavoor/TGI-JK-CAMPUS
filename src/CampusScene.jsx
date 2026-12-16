@@ -11,43 +11,44 @@ import {
   buildLandscape,
   createBuildingLabel,
 } from './builders.js';
+import { buildBuildingInterior } from './interiorBuilder.js';
 
 const LIGHTING_THEMES = {
   day: {
-    sky: '#d9eae7',
-    fogNear: 360,
-    fogFar: 780,
+    sky: '#cde2e6',
+    fogNear: 390,
+    fogFar: 860,
     hemiSky: 0xffffff,
-    hemiGround: 0x627c5b,
-    hemiInt: 1.38,
+    hemiGround: 0x5c7a56,
+    hemiInt: 1.28,
     sunColor: 0xfff3db,
-    sunInt: 2.35,
+    sunInt: 2.55,
     sunPos: [-150, 210, 140],
-    exposure: 1.06,
+    exposure: 1.08,
   },
   golden: {
-    sky: '#ebd1b0',
-    fogNear: 310,
-    fogFar: 700,
+    sky: '#eec99f',
+    fogNear: 330,
+    fogFar: 740,
     hemiSky: 0xffe4bd,
     hemiGround: 0x5c5e44,
-    hemiInt: 1.15,
+    hemiInt: 1.1,
     sunColor: 0xffae5c,
-    sunInt: 2.65,
+    sunInt: 2.75,
     sunPos: [-220, 88, 120],
-    exposure: 1.04,
+    exposure: 1.06,
   },
   night: {
-    sky: '#0b1822',
-    fogNear: 280,
-    fogFar: 650,
+    sky: '#0a1622',
+    fogNear: 290,
+    fogFar: 680,
     hemiSky: 0x8fb0d6,
     hemiGround: 0x1a2c22,
     hemiInt: 0.72,
     sunColor: 0xaac4eb,
-    sunInt: 1.05,
+    sunInt: 1.12,
     sunPos: [120, 180, -110],
-    exposure: 1.08,
+    exposure: 1.1,
   },
 };
 
@@ -67,10 +68,11 @@ export default function CampusScene({
 }) {
   const hostRef = useRef(null);
   const ringRef = useRef(null);
-  const floorBandRef = useRef(null);
   const controlsRef = useRef(null);
-  const cameraRef = useRef(null);
-  const measureGroupRef = useRef(null);
+  const buildingGroupsRef = useRef({});
+  const interiorMountRef = useRef(null);
+  const texRef = useRef(null);
+  const matSetRef = useRef(null);
 
   const selectCb = useRef(onSelectBuilding);
   const hoverCb = useRef(onHoverBuilding);
@@ -103,10 +105,9 @@ export default function CampusScene({
       45,
       host.clientWidth / Math.max(1, host.clientHeight),
       0.5,
-      1400
+      1600
     );
     camera.position.set(0, 235, 290);
-    cameraRef.current = camera;
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -122,13 +123,38 @@ export default function CampusScene({
     controls.enableDamping = true;
     controls.dampingFactor = 0.065;
     controls.maxPolarAngle = Math.PI / 2.04;
-    controls.minDistance = 12;
+    controls.minDistance = 8;
     controls.maxDistance = 520;
     controls.target.set(0, 0, -68);
     controls.autoRotate = Boolean(settings.autoOrbit);
     controls.autoRotateSpeed = 0.45;
     controlsRef.current = controls;
 
+    // Sky Dome + PMREM Environment Map for crisp glass, gold, water & marble reflections
+    const tex = createCampusTextures(settings.lighting);
+    texRef.current = tex;
+
+    const skyDome = new THREE.Mesh(
+      new THREE.SphereGeometry(720, 32, 20),
+      new THREE.MeshBasicMaterial({ map: tex.skyTex, side: THREE.BackSide, fog: false })
+    );
+    skyDome.position.set(0, 0, -80);
+    scene.add(skyDome);
+
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    const envScene = new THREE.Scene();
+    envScene.add(
+      new THREE.Mesh(
+        new THREE.SphereGeometry(60, 24, 16),
+        new THREE.MeshBasicMaterial({ map: tex.skyTex, side: THREE.BackSide })
+      )
+    );
+    const envRT = pmrem.fromScene(envScene, 0.04);
+    scene.environment = envRT.texture;
+    scene.environmentIntensity = settings.lighting === 'night' ? 0.38 : 0.72;
+    pmrem.dispose();
+
+    // Lighting
     scene.add(new THREE.HemisphereLight(theme.hemiSky, theme.hemiGround, theme.hemiInt));
     const sun = new THREE.DirectionalLight(theme.sunColor, theme.sunInt);
     sun.position.set(...theme.sunPos);
@@ -143,13 +169,14 @@ export default function CampusScene({
     sun.shadow.bias = -0.0004;
     scene.add(sun);
 
-    const tex = createCampusTextures(settings.lighting);
     const M = makeMaterialSet(tex, settings.lighting, viewMode);
+    matSetRef.current = M;
+
     const root = new THREE.Group();
     scene.add(root);
 
     // Grounds
-    const outerGround = new THREE.Mesh(new THREE.PlaneGeometry(860, 860), M.forestGround);
+    const outerGround = new THREE.Mesh(new THREE.PlaneGeometry(920, 920), M.forestGround);
     outerGround.rotation.x = -Math.PI / 2;
     outerGround.position.set(0, -0.18, -80);
     outerGround.receiveShadow = true;
@@ -176,7 +203,6 @@ export default function CampusScene({
       mainGrid.material.opacity = viewMode === 'boundary' ? 0.42 : 0.18;
       root.add(mainGrid);
 
-      // Highlighted boundary outlines for 20-acre Main & 5-acre Girls campuses
       const bMat = new THREE.LineBasicMaterial({ color: '#e5be63' });
       const addRectOutline = (w, d, cx, cz) => {
         const pts = [
@@ -201,6 +227,7 @@ export default function CampusScene({
     }
 
     const clickable = [];
+    const groupMap = {};
     const zoneColorMap = Object.fromEntries(zones.map((z) => [z.id, z.color]));
     const gltfLoader = new GLTFLoader();
 
@@ -208,6 +235,8 @@ export default function CampusScene({
       buildings.forEach((b) => {
         const matchesCat = activeCategory === 'all' || b.category === activeCategory;
         const { group, hit } = buildBuildingEntity(root, b, M, settings.sportsMode);
+        groupMap[b.id] = group;
+
         if (!matchesCat) {
           group.traverse((o) => {
             if (o.isMesh && o.material && o !== hit) {
@@ -219,7 +248,6 @@ export default function CampusScene({
         }
         clickable.push(hit);
 
-        // Optional user-uploaded GLB/GLTF model stored in IndexedDB assets
         const asset = assets?.[b.id];
         if (asset?.buffer instanceof ArrayBuffer) {
           try {
@@ -251,6 +279,12 @@ export default function CampusScene({
         }
       });
     }
+    buildingGroupsRef.current = groupMap;
+
+    // Dedicated mount group for active 3D Floor Cutaway Interior
+    const interiorMount = new THREE.Group();
+    root.add(interiorMount);
+    interiorMountRef.current = interiorMount;
 
     // Selection halo ring
     const ringMesh = new THREE.Mesh(
@@ -263,24 +297,9 @@ export default function CampusScene({
     root.add(ringMesh);
     ringRef.current = ringMesh;
 
-    // Floor-by-floor explorer highlight band
-    const floorBand = new THREE.Mesh(
-      new THREE.BoxGeometry(1, 3.1, 1),
-      new THREE.MeshBasicMaterial({
-        color: '#f2cb68',
-        transparent: true,
-        opacity: 0.42,
-        depthWrite: false,
-      })
-    );
-    floorBand.visible = false;
-    root.add(floorBand);
-    floorBandRef.current = floorBand;
-
     // Measurement pins & line group
     const measureGroup = new THREE.Group();
     root.add(measureGroup);
-    measureGroupRef.current = measureGroup;
     let measurePoints = [];
 
     const updateMeasureVisuals = () => {
@@ -302,13 +321,12 @@ export default function CampusScene({
           new THREE.Vector3(measurePoints[0].x, 1.4, measurePoints[0].z),
           new THREE.Vector3(measurePoints[1].x, 1.4, measurePoints[1].z),
         ]);
-        const line = new THREE.Line(lineGeom, new THREE.LineBasicMaterial({ color: '#ffdf78' }));
-        measureGroup.add(line);
+        measureGroup.add(new THREE.Line(lineGeom, new THREE.LineBasicMaterial({ color: '#ffdf78' })));
       }
       measureCb.current?.(measurePoints);
     };
 
-    // Camera fly-to animation
+    // Smooth camera fly-to
     let fly = null;
     const cancelFly = () => {
       fly = null;
@@ -330,7 +348,6 @@ export default function CampusScene({
       flyTo,
       overview: () => flyTo([0, 0, -68], [0, 235, 290]),
       enterWalkMode: () => {
-        // Place visitor at the boulevard roundabout facing both gates!
         fly = null;
         camera.position.set(0, 2.6, 6);
         controls.target.set(0, 2.6, -24);
@@ -342,7 +359,6 @@ export default function CampusScene({
       },
     });
 
-    // Keyboard WASD / Arrow movement for First-Person Walking Mode
     const keys = new Set();
     const onKeyDown = (e) => {
       if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
@@ -352,7 +368,6 @@ export default function CampusScene({
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('keyup', onKeyUp);
 
-    // Raycast interaction
     const raycaster = new THREE.Raycaster();
     const pointer = new THREE.Vector2();
     let downPos = null;
@@ -480,6 +495,7 @@ export default function CampusScene({
       renderer.domElement.removeEventListener('pointerup', onPointerUp);
       renderer.domElement.removeEventListener('pointermove', onPointerMove);
       controls.dispose();
+      envRT.dispose();
       renderer.dispose();
       tex.disposeAll();
       root.traverse((obj) => {
@@ -513,10 +529,31 @@ export default function CampusScene({
     }
   }, [settings.autoOrbit]);
 
+  // Dynamic Selection Ring + 3D Floor Cutaway Interior Mounting (0ms scene rebuild)
   useEffect(() => {
     const ring = ringRef.current;
-    const band = floorBandRef.current;
-    if (!ring || !band) return;
+    const mount = interiorMountRef.current;
+    const groups = buildingGroupsRef.current;
+    const tex = texRef.current;
+    const M = matSetRef.current;
+    if (!ring || !mount) return;
+
+    // Restore all building exteriors visible first
+    Object.values(groups).forEach((grp) => {
+      if (grp) grp.visible = true;
+    });
+
+    // Clear previous interior meshes
+    while (mount.children.length) {
+      const child = mount.children.pop();
+      child.traverse?.((o) => {
+        o.geometry?.dispose();
+        if (o.material) {
+          if (Array.isArray(o.material)) o.material.forEach((m) => m.dispose());
+          else o.material.dispose();
+        }
+      });
+    }
 
     if (selectedBuilding) {
       ring.visible = true;
@@ -526,25 +563,15 @@ export default function CampusScene({
       ring.userData.rz = Math.max(8, Number(selectedBuilding.d) || 16) * 0.62;
       ring.scale.set(ring.userData.rx, ring.userData.rz, 1);
 
-      if (selectedFloor && selectedFloor >= 1 && selectedFloor <= (selectedBuilding.floors || 1)) {
-        band.visible = true;
-        band.position.set(
-          Number(selectedBuilding.x) || 0,
-          0.6 + (selectedFloor - 0.5) * 3.2,
-          Number(selectedBuilding.z) || 0
-        );
-        band.rotation.y = ((Number(selectedBuilding.rotDeg) || 0) * Math.PI) / 180;
-        band.scale.set(
-          (Number(selectedBuilding.w) || 20) + 1.4,
-          1,
-          (Number(selectedBuilding.d) || 16) + 1.4
-        );
-      } else {
-        band.visible = false;
+      const isIndoorCapable = !['stadium', 'courts', 'pitch'].includes(selectedBuilding.archType);
+      if (selectedFloor && isIndoorCapable && tex && M) {
+        if (groups[selectedBuilding.id]) {
+          groups[selectedBuilding.id].visible = false;
+        }
+        buildBuildingInterior(mount, selectedBuilding, selectedFloor, tex, M);
       }
     } else {
       ring.visible = false;
-      band.visible = false;
     }
   }, [selectedBuilding, selectedFloor]);
 
