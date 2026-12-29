@@ -27,14 +27,15 @@ import {
 import CampusScene from './CampusScene.jsx';
 import {
   MASTER_METRICS,
-  ZONES,
+  CAMPUSES,
   CATEGORIES,
+  ZONES,
   SEED_BUILDINGS,
   CAMERA_PRESETS,
   DEFAULT_SETTINGS,
 } from './data.js';
 
-const SETTINGS_KEY = 'thaiba-uzbek-campus-prefs-v1';
+const SETTINGS_KEY = 'thaiba-campus-explorer-prefs-v1';
 
 function readPrefs() {
   try {
@@ -47,12 +48,12 @@ function readPrefs() {
 
 export default function App() {
   const [settings, setSettings] = useState(readPrefs);
-  const [activeZone, setActiveZone] = useState('all');
+  const [activeCampus, setActiveCampus] = useState('all');
   const [activeCategory, setActiveCategory] = useState('all');
   const [selectedId, setSelectedId] = useState(null);
   const [selectedFloor, setSelectedFloor] = useState(null);
   const [hoveredBuilding, setHoveredBuilding] = useState(null);
-  const [activePreset, setActivePreset] = useState('overview');
+  const [activePreset, setActivePreset] = useState('master');
   const [flyoverActive, setFlyoverActive] = useState(false);
   const [measurePoints, setMeasurePoints] = useState([]);
   const [sheetExpanded, setSheetExpanded] = useState(false);
@@ -84,7 +85,7 @@ export default function App() {
   const filteredBuildings = useMemo(() => {
     const q = search.trim().toLowerCase();
     return SEED_BUILDINGS.filter((b) => {
-      if (activeZone !== 'all' && b.zone !== activeZone) return false;
+      if (activeCampus !== 'all' && b.campus !== activeCampus) return false;
       if (activeCategory !== 'all' && b.category !== activeCategory) return false;
       if (!q) return true;
       return (
@@ -93,7 +94,7 @@ export default function App() {
         b.facilities?.some((f) => f.toLowerCase().includes(q))
       );
     });
-  }, [activeZone, activeCategory, search]);
+  }, [activeCampus, activeCategory, search]);
 
   const toggleSetting = (key) => setSettings((s) => ({ ...s, [key]: !s[key] }));
   const updateSetting = (key, val) => setSettings((s) => ({ ...s, [key]: val }));
@@ -113,8 +114,9 @@ export default function App() {
     setMenuOpen(false);
     const x = Number(b.x) || 0;
     const z = Number(b.z) || 0;
-    const dist = Math.max(52, Math.max(b.w || 24, b.d || 18) * 1.4);
-    sceneApi?.flyTo([x, 4, z], [x - dist * 0.55, dist * 0.72, z + dist * 0.92]);
+    const dist = Math.max(44, Math.max(b.w || 24, b.d || 18) * 1.4);
+    const dirZ = b.campus === 'girls_campus' ? -1 : 1;
+    sceneApi?.flyTo([x, 4, z], [x + dist * 0.45, dist * 0.7, z + dirZ * dist]);
   };
 
   const openFloorInterior = (b, floor) => {
@@ -125,12 +127,17 @@ export default function App() {
     const x = Number(b.x) || 0;
     const z = Number(b.z) || 0;
     if (floor === null) {
-      const dist = Math.max(52, Math.max(b.w || 24, b.d || 18) * 1.4);
-      sceneApi?.flyTo([x, 4, z], [x - dist * 0.55, dist * 0.72, z + dist * 0.92]);
+      const dist = Math.max(44, Math.max(b.w || 24, b.d || 18) * 1.4);
+      const dirZ = b.campus === 'girls_campus' ? -1 : 1;
+      sceneApi?.flyTo([x, 4, z], [x + dist * 0.45, dist * 0.7, z + dirZ * dist]);
     } else {
       const baseY = 0.6 + (floor - 1) * 3.2;
-      const dist = Math.max(24, Math.max(b.w || 24, b.d || 18) * 0.85);
-      sceneApi?.flyTo([x, baseY + 1.2, z], [x - dist * 0.35, baseY + dist * 0.88, z + dist * 0.72]);
+      const dist = Math.max(22, Math.max(b.w || 24, b.d || 18) * 0.92);
+      const dirZ = b.campus === 'girls_campus' ? -1 : 1;
+      sceneApi?.flyTo(
+        [x, baseY + 1.2, z],
+        [x + dist * 0.35, baseY + dist * 0.85, z + dirZ * dist * 0.75]
+      );
     }
   };
 
@@ -139,9 +146,9 @@ export default function App() {
     setSelectedId(null);
     setSelectedFloor(null);
     setActivePreset(p.id);
-    if (p.id === 'girls') setActiveZone('girls');
-    else if (p.id === 'boys' || p.id === 'masjid') setActiveZone('boys');
-    else if (p.id === 'overview') setActiveZone('all');
+    if (p.id === 'girls') setActiveCampus('girls_campus');
+    else if (p.id === 'main') setActiveCampus('main_campus');
+    else if (p.id === 'master') setActiveCampus('all');
     sceneApi?.flyTo(p.target, p.pos);
   };
 
@@ -151,7 +158,7 @@ export default function App() {
     updateSetting('walkMode', next);
     if (next) {
       sceneApi?.enterWalkMode();
-      notify('Walk Mode active: Use WASD/Arrows or touch controls.');
+      notify('Walk Mode active: Use WASD/Arrows or on-screen controls.');
     }
   };
 
@@ -189,7 +196,7 @@ export default function App() {
           <div className="brand-mark">TG</div>
           <div>
             <strong>THAIBA GARDEN</strong>
-            <span>JHARKHAND STATE CENTRAL CAMPUS · TRADITIONAL UZBEK ARCHITECTURE</span>
+            <span>JHARKHAND STATE CENTRAL CAMPUS · 25-ACRE DUAL-CAMPUS MASTER PLAN</span>
           </div>
         </div>
 
@@ -264,9 +271,9 @@ export default function App() {
         <aside className={`sidebar ${menuOpen ? 'open' : ''}`}>
           <div className="side-heading">
             <div>
-              <span className="eyebrow">20-ACRE TRI-CAMPUS MASTER PLAN</span>
-              <h1>Explore the Campus</h1>
-              <p>Traditional Uzbek Resort Architecture · Samarkand Domes &amp; Iwans</p>
+              <span className="eyebrow">25-ACRE DUAL-CAMPUS MASTER PLAN</span>
+              <h1>Explore Both Campuses</h1>
+              <p>Facing Gatehouses · Main (20 Ac) &amp; Girls (5 Ac · 18°)</p>
             </div>
             <button className="close-menu" onClick={() => setMenuOpen(false)}>
               <X size={18} />
@@ -282,21 +289,26 @@ export default function App() {
             ))}
           </div>
 
-          <div className="zone-tabs">
+          <div className="campus-tabs">
             <button
-              className={activeZone === 'all' ? 'active' : ''}
-              onClick={() => setActiveZone('all')}
+              className={activeCampus === 'all' ? 'active' : ''}
+              onClick={() => setActiveCampus('all')}
             >
-              All Zones ({SEED_BUILDINGS.length})
+              All ({SEED_BUILDINGS.length})
             </button>
-            {ZONES.map((z) => (
+            {CAMPUSES.map((c) => (
               <button
-                key={z.id}
-                className={activeZone === z.id ? 'active' : ''}
-                onClick={() => setActiveZone(z.id)}
+                key={c.id}
+                className={activeCampus === c.id ? 'active' : ''}
+                onClick={() => {
+                  setActiveCampus(c.id);
+                  const preset = CAMERA_PRESETS.find((p) =>
+                    c.id === 'girls_campus' ? p.id === 'girls' : p.id === 'main'
+                  );
+                  if (preset) applyPreset(preset);
+                }}
               >
-                <span className="tab-dot" style={{ background: z.color }} />
-                {z.short}
+                {c.name.replace(' Campus', '')} ({c.area})
               </button>
             ))}
           </div>
@@ -306,7 +318,7 @@ export default function App() {
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search Masjid, school, hostels, kitchen..."
+              placeholder="Search 32 buildings, rooms, labs..."
             />
             {search && (
               <button onClick={() => setSearch('')}>
@@ -329,7 +341,7 @@ export default function App() {
 
           <div className="section-row">
             <span className="section-label">
-              CAMPUS LANDMARKS ({filteredBuildings.length})
+              BUILDINGS &amp; PRECINCTS ({filteredBuildings.length})
             </span>
           </div>
 
@@ -345,12 +357,12 @@ export default function App() {
                 >
                   <span
                     className="zone-dot-pill"
-                    style={{ background: z?.color || '#2a9bb0' }}
+                    style={{ background: z?.color || '#d4af5a' }}
                   />
                   <div className="landmark-meta">
                     <strong>{b.name}</strong>
                     <span>
-                      {z?.short} · {b.floors}F
+                      {b.campus === 'girls_campus' ? 'Girls Campus · 18°' : z?.short} · {b.floors}F
                     </span>
                   </div>
                   <ChevronRight size={14} className="landmark-arrow" />
@@ -358,7 +370,7 @@ export default function App() {
               );
             })}
             {!filteredBuildings.length && (
-              <p className="empty-note">No landmarks match the selected filter.</p>
+              <p className="empty-note">No buildings match the selected filter.</p>
             )}
           </div>
 
@@ -372,12 +384,24 @@ export default function App() {
                 value={settings.viewMode}
                 onChange={(e) => updateSetting('viewMode', e.target.value)}
               >
-                <option value="standard">Realistic Uzbek Master Plan</option>
+                <option value="standard">Realistic Master Plan</option>
                 <option value="architectural">Architectural White</option>
                 <option value="wireframe">Wireframe Mesh</option>
-                <option value="boundary">Boundary &amp; Site Grid</option>
+                <option value="boundary">Boundary &amp; Plots</option>
                 <option value="buildings_only">Buildings Only</option>
                 <option value="landscape_only">Landscape Only</option>
+              </select>
+            </div>
+            <div className="mode-select-row">
+              <label>
+                <Compass size={13} /> Stadium Mode
+              </label>
+              <select
+                value={settings.sportsMode}
+                onChange={(e) => updateSetting('sportsMode', e.target.value)}
+              >
+                <option value="sports">Football &amp; Athletics</option>
+                <option value="event">Institutional Event Stage</option>
               </select>
             </div>
 
@@ -392,7 +416,7 @@ export default function App() {
                 className={`layer-chip ${settings.showPrivacyWall ? 'on' : ''}`}
                 onClick={() => toggleSetting('showPrivacyWall')}
               >
-                <ShieldCheck size={13} /> Girls&apos; Wall
+                <ShieldCheck size={13} /> Privacy Wall
               </button>
               <button
                 className={`layer-chip ${settings.showTrees ? 'on' : ''}`}
@@ -404,7 +428,7 @@ export default function App() {
                 className={`layer-chip ${settings.showDimensions ? 'on' : ''}`}
                 onClick={() => toggleSetting('showDimensions')}
               >
-                <Ruler size={13} /> Site Grid
+                <Ruler size={13} /> Plot Grid
               </button>
             </div>
           </div>
@@ -418,7 +442,6 @@ export default function App() {
             zones={ZONES}
             selectedBuilding={selectedBuilding}
             selectedFloor={selectedFloor}
-            activeZone={activeZone}
             activeCategory={activeCategory}
             settings={settings}
             flyoverActive={flyoverActive}
@@ -435,7 +458,7 @@ export default function App() {
                 className={activePreset === p.id ? 'selected-tool' : ''}
                 onClick={() => applyPreset(p)}
               >
-                {p.id === 'overview' && <Compass size={13} />}
+                {p.id === 'master' && <Compass size={13} />}
                 <span>{p.label}</span>
               </button>
             ))}
@@ -516,7 +539,11 @@ export default function App() {
               </button>
 
               <div className="detail-top">
-                <span className="eyebrow">{zoneMap[selectedBuilding.zone]?.name}</span>
+                <span className="eyebrow">
+                  {selectedBuilding.campus === 'girls_campus'
+                    ? 'GIRLS CAMPUS · 5 ACRES · 18°'
+                    : 'MAIN CAMPUS · 20 ACRES'}
+                </span>
                 <div className="detail-nav">
                   <button
                     aria-label="Close"
@@ -583,8 +610,10 @@ export default function App() {
                   </strong>
                 </div>
                 <div>
-                  <span>STOREYS</span>
-                  <strong>{selectedBuilding.floors} Floors</strong>
+                  <span>ORIENTATION</span>
+                  <strong>
+                    {selectedBuilding.floors}F · {selectedBuilding.rotDeg || 0}°
+                  </strong>
                 </div>
               </div>
 
@@ -604,7 +633,7 @@ export default function App() {
                 <button className="foot-link" onClick={() => selectBuilding(selectedBuilding)}>
                   <Compass size={13} /> Focus Exterior
                 </button>
-                <span>Traditional Uzbek Architecture</span>
+                <span>{selectedBuilding.status || 'Master Plan'}</span>
               </div>
             </div>
           )}
@@ -626,10 +655,11 @@ export default function App() {
                 Tap to inspect <strong>{hoveredBuilding.name}</strong>
               </span>
             ) : (
-              <span>Drag to orbit · Scroll to zoom · Tap any building to explore inside</span>
+              <span>Drag to orbit · Pinch/Scroll to zoom · Tap any building for inside rooms</span>
             )}
           </div>
 
+          {/* Mobile Quick Dock */}
           <div className="mobile-dock">
             <button onClick={() => setMenuOpen(true)}>
               <Building2 size={16} />
@@ -659,7 +689,7 @@ export default function App() {
 
       <footer className="footer">
         <span>© THAIBA GARDEN GROUP OF INSTITUTIONS</span>
-        <span>20-ACRE TRI-CAMPUS MASTER PLAN · TRADITIONAL UZBEK RESORT ARCHITECTURE</span>
+        <span>25-ACRE DUAL-CAMPUS MASTER PLAN · MAIN (20 AC) &amp; GIRLS (5 AC · FACING GATES)</span>
         <span>3D ARCHITECTURAL EXPLORER</span>
       </footer>
 
