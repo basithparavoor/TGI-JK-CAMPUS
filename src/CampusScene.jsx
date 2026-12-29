@@ -1,7 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { createCampusTextures } from './textures.js';
 import {
   makeMaterialSet,
@@ -55,7 +54,6 @@ const LIGHTING_THEMES = {
 export default function CampusScene({
   buildings,
   zones,
-  assets,
   selectedBuilding,
   selectedFloor,
   activeCategory,
@@ -130,7 +128,7 @@ export default function CampusScene({
     controls.autoRotateSpeed = 0.45;
     controlsRef.current = controls;
 
-    // Sky Dome + PMREM Environment Map for crisp glass, gold, water & marble reflections
+    // Sky Dome + PMREM Environment Map for realistic glass, gold, water & marble reflections
     const tex = createCampusTextures(settings.lighting);
     texRef.current = tex;
 
@@ -154,7 +152,6 @@ export default function CampusScene({
     scene.environmentIntensity = settings.lighting === 'night' ? 0.38 : 0.72;
     pmrem.dispose();
 
-    // Lighting
     scene.add(new THREE.HemisphereLight(theme.hemiSky, theme.hemiGround, theme.hemiInt));
     const sun = new THREE.DirectionalLight(theme.sunColor, theme.sunInt);
     sun.position.set(...theme.sunPos);
@@ -175,7 +172,6 @@ export default function CampusScene({
     const root = new THREE.Group();
     scene.add(root);
 
-    // Grounds
     const outerGround = new THREE.Mesh(new THREE.PlaneGeometry(920, 920), M.forestGround);
     outerGround.rotation.x = -Math.PI / 2;
     outerGround.position.set(0, -0.18, -80);
@@ -229,7 +225,6 @@ export default function CampusScene({
     const clickable = [];
     const groupMap = {};
     const zoneColorMap = Object.fromEntries(zones.map((z) => [z.id, z.color]));
-    const gltfLoader = new GLTFLoader();
 
     if (showBuildings) {
       buildings.forEach((b) => {
@@ -248,30 +243,6 @@ export default function CampusScene({
         }
         clickable.push(hit);
 
-        const asset = assets?.[b.id];
-        if (asset?.buffer instanceof ArrayBuffer) {
-          try {
-            gltfLoader.parse(
-              asset.buffer.slice(0),
-              '',
-              (gltf) => {
-                const model = gltf.scene;
-                const box = new THREE.Box3().setFromObject(model);
-                const size = new THREE.Vector3();
-                box.getSize(size);
-                const maxDim = Math.max(size.x, size.y, size.z, 1);
-                const targetScale = Math.min(b.w, b.d) / maxDim;
-                model.scale.setScalar(targetScale);
-                model.position.set(0, 0.2, 0);
-                group.add(model);
-              },
-              (err) => console.warn('GLB parse failed for', b.id, err)
-            );
-          } catch (e) {
-            console.warn('Could not load custom GLB:', e);
-          }
-        }
-
         if (settings.labels && matchesCat) {
           const sprite = createBuildingLabel(b, zoneColorMap[b.zone]);
           root.add(sprite);
@@ -281,12 +252,10 @@ export default function CampusScene({
     }
     buildingGroupsRef.current = groupMap;
 
-    // Dedicated mount group for active 3D Floor Cutaway Interior
     const interiorMount = new THREE.Group();
     root.add(interiorMount);
     interiorMountRef.current = interiorMount;
 
-    // Selection halo ring
     const ringMesh = new THREE.Mesh(
       new THREE.RingGeometry(0.88, 1.0, 48),
       new THREE.MeshBasicMaterial({ color: '#e5be63', transparent: true, opacity: 0.9, side: THREE.DoubleSide })
@@ -297,7 +266,6 @@ export default function CampusScene({
     root.add(ringMesh);
     ringRef.current = ringMesh;
 
-    // Measurement pins & line group
     const measureGroup = new THREE.Group();
     root.add(measureGroup);
     let measurePoints = [];
@@ -326,7 +294,6 @@ export default function CampusScene({
       measureCb.current?.(measurePoints);
     };
 
-    // Smooth camera fly-to
     let fly = null;
     const cancelFly = () => {
       fly = null;
@@ -512,7 +479,6 @@ export default function CampusScene({
   }, [
     buildings,
     zones,
-    assets,
     activeCategory,
     settings.lighting,
     settings.viewMode,
@@ -529,7 +495,6 @@ export default function CampusScene({
     }
   }, [settings.autoOrbit]);
 
-  // Dynamic Selection Ring + 3D Floor Cutaway Interior Mounting (0ms scene rebuild)
   useEffect(() => {
     const ring = ringRef.current;
     const mount = interiorMountRef.current;
@@ -538,12 +503,10 @@ export default function CampusScene({
     const M = matSetRef.current;
     if (!ring || !mount) return;
 
-    // Restore all building exteriors visible first
     Object.values(groups).forEach((grp) => {
       if (grp) grp.visible = true;
     });
 
-    // Clear previous interior meshes
     while (mount.children.length) {
       const child = mount.children.pop();
       child.traverse?.((o) => {

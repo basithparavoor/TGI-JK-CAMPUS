@@ -463,8 +463,8 @@ function buildAuditorium(parent, w, d, M) {
   parent.add(roof);
 }
 
-function buildQuranAcademy(parent, w, d, floors, M, customColor) {
-  buildStoryBlock(parent, { x: 0, z: 0, w, d, floors, solar: false, portico: true, porticoDir: 1 }, M, customColor);
+function buildQuranAcademy(parent, w, d, floors, M, customColor, porticoDir = 1) {
+  buildStoryBlock(parent, { x: 0, z: 0, w, d, floors, solar: false, portico: true, porticoDir }, M, customColor);
   const y = floors * 3.2 + 0.8;
   const drum = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 3.6, 1.6, 12), M.ivory);
   drum.position.set(0, y + 0.8, 0);
@@ -535,7 +535,7 @@ export function buildBuildingEntity(parent, b, M, sportsMode = 'sports', hideExt
         buildCourtyard(group, w, d, floors, M, b.color, porticoDir, true);
         break;
       case 'quran':
-        buildQuranAcademy(group, w, d, floors, M, b.color);
+        buildQuranAcademy(group, w, d, floors, M, b.color, porticoDir);
         break;
       case 'apartment':
         buildStoryBlock(group, { x: 0, z: 0, w, d, floors, solar: true, portico: true, porticoDir, balconies: true, accent: true }, M, b.color);
@@ -616,12 +616,16 @@ export function buildCampusBoundariesAndGates(parent, showPrivacyWall, M) {
   buildGatehouse(g, 0, -20, 0, M.mainSign, M);
   buildGatehouse(g, 0, -304.6, Math.PI, M.mainSign, M);
 
-  // Medium-height Academic Precinct Wall
+  // Medium-height Academic Precinct Wall (full perimeter with south entrance gate piers)
   const medH = 2.4;
-  wallSeg(124, medH, 0.9, -74, -106);
-  wallSeg(0.9, medH, 74, -12, -69);
+  wallSeg(122, medH, 0.9, -75, -106);
+  wallSeg(0.9, medH, 74, -14, -69);
+  wallSeg(0.9, medH, 74, -136, -69);
   wallSeg(44, medH, 0.9, -114, -32);
-  wallSeg(40, medH, 0.9, -36, -32);
+  wallSeg(42, medH, 0.9, -35, -32);
+  for (const px of [-92, -56]) {
+    addBox(g, 2.0, 3.6, 2.0, M.sandstone, px, 1.8, -32);
+  }
 
   // Girls' Campus (5 Acres)
   const gh = showPrivacyWall ? 5.6 : 3.2;
@@ -681,21 +685,26 @@ export function buildRoadsAndBoulevard(parent, M) {
   mrGarden.position.set(0, 0.28, -114);
   g.add(mrGarden);
 
-  addBox(g, 5.5, 0.18, 74, M.asphalt, 86, 0.09, -154, false);
-  addBox(g, 5.5, 0.18, 74, M.asphalt, 86, 0.09, -68, false);
-  addBox(g, 124, 0.18, 5, M.asphalt, 72, 0.09, -30, false);
+  addBox(g, 5.5, 0.18, 76, M.asphalt, 87, 0.09, -154, false);
+  addBox(g, 5.5, 0.18, 76, M.asphalt, 87, 0.09, -68, false);
+  addBox(g, 126, 0.18, 5, M.asphalt, 74, 0.09, -29, false);
 
-  addBox(g, 16, 0.2, 34, M.plaza, 0, 0.1, 38, false);
-  const gFountainOuter = new THREE.Mesh(new THREE.CylinderGeometry(7.2, 7.6, 0.55, 32), M.ivory);
-  gFountainOuter.position.set(0, 0.28, 42);
+  // School & Colleges front playground & drop-off avenue (inside academic wall)
+  addBox(g, 34, 0.2, 12, M.lawnBright, -113, 0.1, -46, false);
+  addBox(g, 114, 0.18, 4.5, M.plaza, -74, 0.09, -54, false);
+
+  addBox(g, 18, 0.2, 34, M.plaza, 0, 0.1, 38, false);
+  const gFountainOuter = new THREE.Mesh(new THREE.CylinderGeometry(7.0, 7.4, 0.55, 32), M.ivory);
+  gFountainOuter.position.set(0, 0.28, 44);
   g.add(gFountainOuter);
-  const gFountainWater = new THREE.Mesh(new THREE.CylinderGeometry(6.0, 6.0, 0.2, 32), M.water);
-  gFountainWater.position.set(0, 0.52, 42);
+  const gFountainWater = new THREE.Mesh(new THREE.CylinderGeometry(5.8, 5.8, 0.2, 32), M.water);
+  gFountainWater.position.set(0, 0.52, 44);
   g.add(gFountainWater);
-  addBox(g, 140, 0.18, 5.5, M.plaza, 0, 0.09, 82, false);
-  for (const fx of [-58, 58]) {
-    const sf = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 4.5, 0.5, 24), M.water);
-    sf.position.set(fx, 0.25, 86);
+  addBox(g, 148, 0.18, 5.5, M.plaza, 0, 0.09, 80, false);
+  addBox(g, 8, 0.18, 46, M.plaza, 0, 0.09, 64, false);
+  for (const fx of [-52, 52]) {
+    const sf = new THREE.Mesh(new THREE.CylinderGeometry(3.8, 4.2, 0.5, 24), M.water);
+    sf.position.set(fx, 0.25, 80);
     g.add(sf);
   }
 
@@ -762,13 +771,13 @@ export function buildLandscape(parent, M) {
   }
 
   const gardenSpots = [
-    [-124, -290], [-70, -290], [18, -290], [74, -290], [128, -290],
-    [-126, -214], [-72, -214], [-18, -214], [18, -214], [74, -214],
-    [-128, -100], [-92, -98], [-48, -98], [-18, -98], [18, -98], [82, -98],
-    [-126, -38], [-92, -38], [-48, -38], [18, -38], [92, -38],
-    [-76, 32], [-44, 32], [-18, 32], [18, 32], [44, 32], [76, 32],
-    [-78, 86], [-38, 86], [38, 86], [78, 86],
-    [-74, 126], [-34, 126], [0, 126], [34, 126], [74, 126],
+    [-64, -292], [-18, -292], [18, -292], [74, -292], [128, -292],
+    [-126, -214], [-68, -214], [-18, -214], [18, -214], [74, -214],
+    [-126, -98], [-92, -98], [-54, -98], [-22, -98], [20, -98], [76, -98],
+    [-126, -38], [-92, -38], [-54, -38], [-22, -38], [20, -38], [76, -38],
+    [-76, 30], [-46, 30], [-18, 30], [18, 30], [46, 30], [76, 30],
+    [-74, 80], [-28, 80], [28, 80], [74, 80],
+    [-76, 127], [-42, 127], [0, 127], [42, 127], [76, 127],
   ];
   gardenSpots.forEach(([x, z], idx) => (idx % 3 === 0 ? pinks : shades).push([x, z, 0.92]));
 

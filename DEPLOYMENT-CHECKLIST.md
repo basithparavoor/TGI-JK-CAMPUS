@@ -5,6 +5,6 @@
 - [ ] Run `npm run build` and confirm `dist/` builds cleanly.
 - [ ] Import `basithparavoor/TGI-JK-CAMPUS` into Vercel.
 - [ ] Framework preset: **Vite**, Build command: `npm run build`, Output directory: `dist`.
-- [ ] Verify both facing gates (`Main Campus` & `Girls' Campus` @ 18°), Walk Mode, Measure Mode, Floor Explorer, and JSON/ZIP Backup & Restore.
+- [ ] Verify desktop and mobile views across Daylight/Sunset/Night, facing gates, 18° Girls' Campus, inside floor cutaways, Walk Mode, and Measure Mode.
 
-No backend or external database credentials are required.
+No backend or environment variables are required.
