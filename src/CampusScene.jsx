@@ -101,12 +101,12 @@ export default function CampusScene({
     scene.fog = new THREE.Fog(theme.sky, theme.fogNear, theme.fogFar);
 
     const camera = new THREE.PerspectiveCamera(
-      42,
+      40,
       host.clientWidth / Math.max(1, host.clientHeight),
       0.5,
       1500
     );
-    camera.position.set(-165, 148, 225);
+    camera.position.set(-198, 138, 210);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -124,7 +124,7 @@ export default function CampusScene({
     controls.maxPolarAngle = Math.PI / 2.04;
     controls.minDistance = 12;
     controls.maxDistance = 460;
-    controls.target.set(0, 2, 0);
+    controls.target.set(0, 2, 4);
     controls.autoRotate = Boolean(settings.autoOrbit);
     controls.autoRotateSpeed = 0.45;
     controlsRef.current = controls;
@@ -156,13 +156,13 @@ export default function CampusScene({
     sun.position.set(...theme.sunPos);
     sun.castShadow = true;
     sun.shadow.mapSize.set(2048, 2048);
-    sun.shadow.camera.left = -220;
-    sun.shadow.camera.right = 220;
-    sun.shadow.camera.top = 220;
-    sun.shadow.camera.bottom = -220;
-    sun.shadow.camera.near = 20;
-    sun.shadow.camera.far = 620;
-    sun.shadow.bias = -0.0004;
+    sun.shadow.camera.left = -185;
+    sun.shadow.camera.right = 185;
+    sun.shadow.camera.top = 185;
+    sun.shadow.camera.bottom = -185;
+    sun.shadow.camera.near = 25;
+    sun.shadow.camera.far = 560;
+    sun.shadow.bias = -0.00035;
     scene.add(sun);
 
     const M = makeMaterialSet(tex, settings.lighting, viewMode);
@@ -294,11 +294,11 @@ export default function CampusScene({
 
     onReady?.({
       flyTo,
-      overview: () => flyTo([0, 2, 0], [-165, 148, 225]),
+      overview: () => flyTo([0, 2, 4], [-198, 138, 210]),
       enterWalkMode: () => {
         fly = null;
-        camera.position.set(-12, 2.6, 134);
-        controls.target.set(-12, 2.6, 95);
+        camera.position.set(-26, 2.6, 134);
+        controls.target.set(-14, 2.6, 95);
         controls.update();
       },
       clearMeasure: () => {
