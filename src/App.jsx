@@ -311,6 +311,14 @@ export default function App() {
     sceneApi?.flyTo([x, 4, z], [x + dist * 0.45, dist * 0.7, z + dirZ * dist]);
   };
 
+  const stepBuilding = (dir) => {
+    const list = filteredBuildings.length ? filteredBuildings : SEED_BUILDINGS;
+    if (!list.length) return;
+    const idx = list.findIndex((x) => x.id === selectedId);
+    const nextIdx = idx === -1 ? 0 : (idx + dir + list.length) % list.length;
+    selectBuilding(list[nextIdx]);
+  };
+
   const openFloorInterior = (b, floor, explode = false) => {
     if (!b) return;
     setFlyoverActive(false);
@@ -501,70 +509,75 @@ export default function App() {
         </div>
 
         <div className="top-actions">
-          <button
-            className={`icon-btn desktop-only ${tourIndex !== null ? 'btn-active' : ''}`}
-            title="Guided Campus Tour (T)"
-            onClick={() =>
-              tourIndex !== null ? (setTourIndex(null), setTourPlaying(false)) : startGuidedTour()
-            }
-          >
-            <Sparkles size={17} />
-          </button>
-          <button
-            className={`icon-btn desktop-only ${settings.walkMode ? 'btn-active' : ''}`}
-            title="Walk mode"
-            onClick={toggleWalkMode}
-          >
-            <Footprints size={17} />
-          </button>
+          <div className="action-cluster desktop-only">
+            <button
+              className={`icon-btn ${tourIndex !== null ? 'btn-active' : ''}`}
+              title="Guided Campus Tour (T)"
+              onClick={() =>
+                tourIndex !== null ? (setTourIndex(null), setTourPlaying(false)) : startGuidedTour()
+              }
+            >
+              <Sparkles size={16} />
+            </button>
+            <button
+              className={`icon-btn ${settings.walkMode ? 'btn-active' : ''}`}
+              title="Walk mode"
+              onClick={toggleWalkMode}
+            >
+              <Footprints size={16} />
+            </button>
+          </div>
           <button
             className={`icon-btn ${flyoverActive ? 'btn-active' : ''}`}
             title="Aerial flyover"
             onClick={() => setFlyoverActive((v) => !v)}
           >
-            <Plane size={17} />
+            <Plane size={16} />
           </button>
           <button
             className={`icon-btn ${settings.measureMode ? 'btn-active' : ''}`}
             title="Measure distance (M)"
             onClick={toggleMeasureMode}
           >
-            <Ruler size={17} />
+            <Ruler size={16} />
           </button>
-          <button
-            className={`icon-btn desktop-only ${insightsOpen ? 'btn-active' : ''}`}
-            title="Campus Analytics & Insights"
-            onClick={() => setInsightsOpen((v) => !v)}
-          >
-            <BarChart3 size={17} />
-          </button>
-          <button
-            className="icon-btn desktop-only"
-            title="Save 3D PNG Snapshot"
-            onClick={handleSnapshot}
-          >
-            <Camera size={17} />
-          </button>
-          <button
-            className="icon-btn desktop-only"
-            title="Copy shareable link"
-            onClick={handleShareLink}
-          >
-            <Share2 size={17} />
-          </button>
-          <button
-            className={`icon-btn desktop-only ${helpOpen ? 'btn-active' : ''}`}
-            title="Keyboard shortcuts (?)"
-            onClick={() => setHelpOpen((v) => !v)}
-          >
-            <HelpCircle size={17} />
-          </button>
+          <span className="action-divider desktop-only" />
+          <div className="action-cluster desktop-only">
+            <button
+              className={`icon-btn ${insightsOpen ? 'btn-active' : ''}`}
+              title="Campus Analytics & Insights"
+              onClick={() => setInsightsOpen((v) => !v)}
+            >
+              <BarChart3 size={16} />
+            </button>
+            <button
+              className="icon-btn"
+              title="Save 3D PNG Snapshot"
+              onClick={handleSnapshot}
+            >
+              <Camera size={16} />
+            </button>
+            <button
+              className="icon-btn"
+              title="Copy shareable link"
+              onClick={handleShareLink}
+            >
+              <Share2 size={16} />
+            </button>
+            <button
+              className={`icon-btn ${helpOpen ? 'btn-active' : ''}`}
+              title="Keyboard shortcuts (?)"
+              onClick={() => setHelpOpen((v) => !v)}
+            >
+              <HelpCircle size={16} />
+            </button>
+          </div>
           <button
             className={`options-btn ${settingsOpen ? 'btn-active' : ''}`}
             title="Display Options & Scene Settings (O)"
             onClick={() => setSettingsOpen((v) => !v)}
           >
-            <SlidersHorizontal size={16} />
+            <SlidersHorizontal size={15} />
             <span>Options</span>
           </button>
           <button
@@ -575,7 +588,7 @@ export default function App() {
               applyPreset(CAMERA_PRESETS[0]);
             }}
           >
-            <RotateCcw size={17} />
+            <RotateCcw size={16} />
           </button>
           <button
             className="menu-btn"
@@ -708,9 +721,10 @@ export default function App() {
                   <div className="landmark-meta">
                     <strong>{b.name}</strong>
                     <span>
-                      {b.campus === 'girls_campus' ? 'Girls Campus · 18°' : z?.short} · {b.floors}F
+                      {b.campus === 'girls_campus' ? 'Girls Campus · 18° Facing' : z?.short}
                     </span>
                   </div>
+                  <span className="floors-badge">{b.floors}F</span>
                   <ChevronRight size={14} className="landmark-arrow" />
                 </button>
               );
@@ -797,6 +811,9 @@ export default function App() {
 
           {activeTourStop && (
             <div className="tour-card">
+              <div className="tour-progress">
+                <div style={{ width: `${((tourIndex + 1) / TOUR_STOPS.length) * 100}%` }} />
+              </div>
               <div className="tour-head">
                 <span className="eyebrow">
                   GUIDED TOUR · {tourIndex + 1} / {TOUR_STOPS.length}
@@ -1127,6 +1144,12 @@ export default function App() {
                     : 'MAIN CAMPUS · 20 ACRES'}
                 </span>
                 <div className="detail-nav">
+                  <button title="Previous building" onClick={() => stepBuilding(-1)}>
+                    <ChevronLeft size={14} />
+                  </button>
+                  <button title="Next building" onClick={() => stepBuilding(1)}>
+                    <ChevronRight size={14} />
+                  </button>
                   <button
                     className={focusSpin ? 'nav-spin-active' : ''}
                     title="360° Building Inspect Orbit"
