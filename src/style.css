@@ -746,6 +746,32 @@ button {
   font-weight: 700;
 }
 
+.inside-btn-group {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.inside-mini {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(11, 24, 18, 0.72);
+  color: #dce7dd;
+  border-radius: 12px;
+  padding: 4px 8px;
+  font-size: 9.5px;
+  font-weight: 600;
+}
+
+.inside-mini.active,
+.inside-mini:hover {
+  border-color: rgba(214, 182, 107, 0.55);
+  color: #f6e0a7;
+}
+
 .inside-cta {
   border: 1px solid rgba(214, 182, 107, 0.5);
   background: rgba(214, 182, 107, 0.16);
@@ -759,6 +785,174 @@ button {
 .inside-cta.active {
   background: #d6b66b;
   color: #102017;
+}
+
+/* Sun Slider */
+.sun-slider-box {
+  margin-bottom: 10px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  background: rgba(11, 25, 19, 0.65);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.sun-slider-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 10px;
+  color: #c2d2c6;
+  margin-bottom: 5px;
+}
+
+.sun-slider-head span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.sun-slider-head strong {
+  color: #f2dc9f;
+  font-size: 10.5px;
+}
+
+.sun-slider-box input[type='range'] {
+  width: 100%;
+  accent-color: #d6b66b;
+  cursor: pointer;
+}
+
+/* 2D Floorplan Schematic & Selected Room Info */
+.floorplan-box {
+  margin-top: 10px;
+  padding: 9px 10px;
+  border-radius: 11px;
+  background: rgba(9, 23, 17, 0.85);
+  border: 1px solid rgba(214, 182, 107, 0.22);
+}
+
+.floorplan-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+.floorplan-head span {
+  font-size: 8px;
+  letter-spacing: 1.3px;
+  color: #d6b66b;
+  font-weight: 700;
+}
+
+.floorplan-head small {
+  font-size: 9px;
+  color: #89a091;
+}
+
+.floorplan-svg {
+  width: 100%;
+  height: 115px;
+  display: block;
+}
+
+.room-info-box {
+  margin-top: 9px;
+  padding: 9px 11px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, rgba(35, 72, 54, 0.9), rgba(20, 44, 32, 0.9));
+  border: 1px solid rgba(214, 182, 107, 0.45);
+}
+
+.room-info-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.room-info-head strong {
+  font-size: 12px;
+  color: #fff2cf;
+}
+
+.room-info-head button {
+  border: 0;
+  background: transparent;
+  color: #c2d2c6;
+  padding: 2px;
+}
+
+.room-info-meta {
+  display: flex;
+  gap: 6px;
+  font-size: 10px;
+  color: #e6cf92;
+  font-weight: 600;
+  margin: 3px 0;
+}
+
+.room-info-box small {
+  display: block;
+  font-size: 10px;
+  color: #c6d7ca;
+  line-height: 1.4;
+}
+
+/* Guided Master Plan Tour Card */
+.tour-card {
+  position: absolute;
+  left: 16px;
+  bottom: 58px;
+  width: min(390px, calc(100% - 32px));
+  background: rgba(11, 28, 21, 0.94);
+  backdrop-filter: blur(18px);
+  border: 1px solid rgba(214, 182, 107, 0.42);
+  border-radius: 14px;
+  padding: 14px 16px;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.35);
+  z-index: 6;
+}
+
+.tour-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.tour-controls {
+  display: flex;
+  gap: 4px;
+}
+
+.tour-controls button {
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  border: 0;
+  background: rgba(255, 255, 255, 0.08);
+  color: #e5eee6;
+  display: grid;
+  place-items: center;
+}
+
+.tour-controls button:hover {
+  background: rgba(214, 182, 107, 0.25);
+  color: #fff2cf;
+}
+
+.tour-card h3 {
+  font: 700 18px 'Cormorant Garamond', Georgia, serif;
+  color: #f8f2e4;
+  margin: 7px 0 5px;
+}
+
+.tour-card p {
+  font-size: 11px;
+  line-height: 1.5;
+  color: #bccdc0;
+  margin: 0;
 }
 
 .floor-chips {
@@ -1120,11 +1314,19 @@ button {
     margin: 4px 0 6px;
   }
 
+  .tour-card {
+    left: 10px;
+    right: 10px;
+    bottom: 72px;
+    width: auto;
+    padding: 12px 14px;
+  }
+
   /* Mobile Bottom Navigation Dock */
   .mobile-dock {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 6px;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 4px;
     position: absolute;
     left: 10px;
     right: 10px;

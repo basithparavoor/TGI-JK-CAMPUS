@@ -7,6 +7,7 @@ import {
   RotateCcw,
   Tag,
   ChevronRight,
+  ChevronLeft,
   ChevronUp,
   ChevronDown,
   X,
@@ -23,6 +24,12 @@ import {
   DoorOpen,
   Play,
   Pause,
+  Camera,
+  Share2,
+  Route,
+  Sparkles,
+  Rows3,
+  Clock,
 } from 'lucide-react';
 import CampusScene from './CampusScene.jsx';
 import {
@@ -32,10 +39,11 @@ import {
   ZONES,
   SEED_BUILDINGS,
   CAMERA_PRESETS,
+  TOUR_STOPS,
   DEFAULT_SETTINGS,
 } from './data.js';
 
-const SETTINGS_KEY = 'thaiba-campus-explorer-prefs-v1';
+const SETTINGS_KEY = 'thaiba-campus-explorer-prefs-v3';
 
 function readPrefs() {
   try {
@@ -46,15 +54,35 @@ function readPrefs() {
   }
 }
 
+function formatHour(h) {
+  const hrs = Math.floor(h);
+  const mins = Math.round((h - hrs) * 60);
+  const suffix = hrs >= 12 ? 'PM' : 'AM';
+  const h12 = hrs % 12 === 0 ? 12 : hrs % 12;
+  return `${h12}:${String(mins).padStart(2, '0')} ${suffix}`;
+}
+
 export default function App() {
   const [settings, setSettings] = useState(readPrefs);
   const [activeCampus, setActiveCampus] = useState('all');
   const [activeCategory, setActiveCategory] = useState('all');
-  const [selectedId, setSelectedId] = useState(null);
-  const [selectedFloor, setSelectedFloor] = useState(null);
+  const [selectedId, setSelectedId] = useState(() => {
+    const p = new URLSearchParams(window.location.search);
+    return p.get('building') || null;
+  });
+  const [selectedFloor, setSelectedFloor] = useState(() => {
+    const f = Number(new URLSearchParams(window.location.search).get('floor'));
+    return f >= 1 ? f : null;
+  });
+  const [explodeFloors, setExplodeFloors] = useState(false);
+  const [interiorRooms, setInteriorRooms] = useState([]);
+  const [selectedRoom, setSelectedRoom] = useState(null);
+
   const [hoveredBuilding, setHoveredBuilding] = useState(null);
   const [activePreset, setActivePreset] = useState('master');
   const [flyoverActive, setFlyoverActive] = useState(false);
+  const [tourIndex, setTourIndex] = useState(null);
+  const [tourPlaying, setTourPlaying] = useState(false);
   const [measurePoints, setMeasurePoints] = useState([]);
   const [sheetExpanded, setSheetExpanded] = useState(false);
 
@@ -76,11 +104,54 @@ export default function App() {
     }
   }, [settings]);
 
+  // Sync deep-link query params cleanly
+  useEffect(() => {
+    const params = new URLSearchParams();
+    if (selectedId) params.set('building', selectedId);
+    if (selectedFloor) params.set('floor', String(selectedFloor));
+    if (activePreset && !selectedId) params.set('preset', activePreset);
+    if (settings.viewMode !== 'standard') params.set('view', settings.viewMode);
+    const qs = params.toString();
+    const url = qs ? `${window.location.pathname}?${qs}` : window.location.pathname;
+    window.history.replaceState(null, '', url);
+  }, [selectedId, selectedFloor, activePreset, settings.viewMode]);
+
+  // Auto-advance Guided Master Plan Tour
+  useEffect(() => {
+    if (tourIndex === null || !tourPlaying) return;
+    const t = setTimeout(() => {
+      const next = (tourIndex + 1) % TOUR_STOPS.length;
+      setTourIndex(next);
+      const stop = TOUR_STOPS[next];
+      sceneApi?.flyTo(stop.target, stop.pos);
+    }, 5500);
+    return () => clearTimeout(t);
+  }, [tourIndex, tourPlaying, sceneApi]);
+
   const zoneMap = useMemo(() => Object.fromEntries(ZONES.map((z) => [z.id, z])), []);
   const selectedBuilding = useMemo(
     () => SEED_BUILDINGS.find((b) => b.id === selectedId) || null,
     [selectedId]
   );
+
+  // Focus deep-linked building once sceneApi is ready
+  useEffect(() => {
+    if (!sceneApi) return;
+    const p = new URLSearchParams(window.location.search);
+    const bId = p.get('building');
+    const presetId = p.get('preset');
+    if (bId) {
+      const b = SEED_BUILDINGS.find((x) => x.id === bId);
+      if (b) {
+        const dist = Math.max(44, Math.max(b.w || 24, b.d || 18) * 1.4);
+        const dirZ = b.campus === 'girls_campus' ? -1 : 1;
+        sceneApi.flyTo([b.x, 4, b.z], [b.x + dist * 0.45, dist * 0.7, b.z + dirZ * dist]);
+      }
+    } else if (presetId) {
+      const pr = CAMERA_PRESETS.find((x) => x.id === presetId);
+      if (pr) sceneApi.flyTo(pr.target, pr.pos);
+    }
+  }, [sceneApi]);
 
   const filteredBuildings = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -102,13 +173,22 @@ export default function App() {
   const cycleLighting = () => {
     const order = ['day', 'golden', 'night'];
     const idx = order.indexOf(settings.lighting);
-    updateSetting('lighting', order[(idx + 1) % order.length]);
+    const next = order[(idx + 1) % order.length];
+    setSettings((s) => ({
+      ...s,
+      lighting: next,
+      sunHour: next === 'golden' ? 18.2 : next === 'day' ? 11.5 : s.sunHour,
+    }));
   };
 
   const selectBuilding = (b) => {
     setFlyoverActive(false);
+    setTourIndex(null);
+    setTourPlaying(false);
     setSelectedId(b.id);
     setSelectedFloor(null);
+    setExplodeFloors(false);
+    setSelectedRoom(null);
     setSheetExpanded(false);
     setActivePreset('');
     setMenuOpen(false);
@@ -119,17 +199,26 @@ export default function App() {
     sceneApi?.flyTo([x, 4, z], [x + dist * 0.45, dist * 0.7, z + dirZ * dist]);
   };
 
-  const openFloorInterior = (b, floor) => {
+  const openFloorInterior = (b, floor, explode = false) => {
     if (!b) return;
     setFlyoverActive(false);
+    setTourIndex(null);
+    setTourPlaying(false);
     setSelectedFloor(floor);
+    setExplodeFloors(explode);
+    setSelectedRoom(null);
     setSheetExpanded(false);
     const x = Number(b.x) || 0;
     const z = Number(b.z) || 0;
-    if (floor === null) {
+    if (floor === null && !explode) {
       const dist = Math.max(44, Math.max(b.w || 24, b.d || 18) * 1.4);
       const dirZ = b.campus === 'girls_campus' ? -1 : 1;
       sceneApi?.flyTo([x, 4, z], [x + dist * 0.45, dist * 0.7, z + dirZ * dist]);
+    } else if (explode) {
+      const midY = (b.floors * 7.8) / 2;
+      const dist = Math.max(36, Math.max(b.w || 24, b.d || 18) * 1.35);
+      const dirZ = b.campus === 'girls_campus' ? -1 : 1;
+      sceneApi?.flyTo([x, midY, z], [x + dist * 0.65, midY + dist * 0.55, z + dirZ * dist]);
     } else {
       const baseY = 0.6 + (floor - 1) * 3.2;
       const dist = Math.max(22, Math.max(b.w || 24, b.d || 18) * 0.92);
@@ -141,10 +230,35 @@ export default function App() {
     }
   };
 
+  const focusRoom = (room) => {
+    setSelectedRoom(room);
+    if (room?.worldPos) {
+      const [wx, wy, wz] = room.worldPos;
+      sceneApi?.flyTo([wx, wy, wz], [wx + 6, wy + 7.5, wz + 7]);
+    }
+  };
+
+  const enterRoomWalk = () => {
+    if (!selectedBuilding) return;
+    const f = selectedFloor || 1;
+    setExplodeFloors(false);
+    setSelectedFloor(f);
+    const x = Number(selectedBuilding.x) || 0;
+    const z = Number(selectedBuilding.z) || 0;
+    const eyeY = 0.6 + (f - 1) * 3.2 + 1.65;
+    updateSetting('walkMode', true);
+    sceneApi?.enterWalkMode([x - 4, eyeY, z + 0.2], [x + 6, eyeY, z]);
+    notify(`Walking inside Floor ${f} · Use WASD/Arrows or Touch D-Pad`);
+  };
+
   const applyPreset = (p) => {
     setFlyoverActive(false);
+    setTourIndex(null);
+    setTourPlaying(false);
     setSelectedId(null);
     setSelectedFloor(null);
+    setExplodeFloors(false);
+    setSelectedRoom(null);
     setActivePreset(p.id);
     if (p.id === 'girls') setActiveCampus('girls_campus');
     else if (p.id === 'main') setActiveCampus('main_campus');
@@ -152,9 +266,30 @@ export default function App() {
     sceneApi?.flyTo(p.target, p.pos);
   };
 
+  const startGuidedTour = () => {
+    setFlyoverActive(false);
+    setSelectedId(null);
+    setSelectedFloor(null);
+    setExplodeFloors(false);
+    setActivePreset('');
+    setMenuOpen(false);
+    setTourIndex(0);
+    setTourPlaying(true);
+    const stop = TOUR_STOPS[0];
+    sceneApi?.flyTo(stop.target, stop.pos);
+  };
+
+  const stepTour = (dir) => {
+    const idx = tourIndex === null ? 0 : (tourIndex + dir + TOUR_STOPS.length) % TOUR_STOPS.length;
+    setTourIndex(idx);
+    const stop = TOUR_STOPS[idx];
+    sceneApi?.flyTo(stop.target, stop.pos);
+  };
+
   const toggleWalkMode = () => {
     const next = !settings.walkMode;
     setFlyoverActive(false);
+    setTourPlaying(false);
     updateSetting('walkMode', next);
     if (next) {
       sceneApi?.enterWalkMode();
@@ -173,6 +308,25 @@ export default function App() {
     }
   };
 
+  const handleSnapshot = () => {
+    const dataUrl = sceneApi?.takeSnapshot();
+    if (!dataUrl) return;
+    const a = document.createElement('a');
+    a.href = dataUrl;
+    a.download = `thaiba-garden-${selectedId || activePreset || 'campus'}.png`;
+    a.click();
+    notify('3D snapshot downloaded.');
+  };
+
+  const handleShareLink = async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      notify('Shareable view link copied to clipboard.');
+    } catch {
+      notify('Copy the link from your browser address bar.');
+    }
+  };
+
   const measuredDistance = useMemo(() => {
     if (measurePoints.length !== 2) return null;
     const dx = measurePoints[1].x - measurePoints[0].x;
@@ -184,6 +338,7 @@ export default function App() {
   const isIndoorCapable =
     selectedBuilding && !['stadium', 'courts', 'pitch'].includes(selectedBuilding.archType);
   const isDarkViewport = settings.lighting === 'night';
+  const activeTourStop = tourIndex !== null ? TOUR_STOPS[tourIndex] : null;
 
   const sendWalkKey = (code, down) => {
     window.dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', { code }));
@@ -203,13 +358,17 @@ export default function App() {
         <div className="lighting-switch" role="group" aria-label="Atmosphere lighting">
           <button
             className={settings.lighting === 'day' ? 'active' : ''}
-            onClick={() => updateSetting('lighting', 'day')}
+            onClick={() =>
+              setSettings((s) => ({ ...s, lighting: 'day', sunHour: 11.5 }))
+            }
           >
             <Sun size={14} /> <span>Daylight</span>
           </button>
           <button
             className={settings.lighting === 'golden' ? 'active' : ''}
-            onClick={() => updateSetting('lighting', 'golden')}
+            onClick={() =>
+              setSettings((s) => ({ ...s, lighting: 'golden', sunHour: 18.2 }))
+            }
           >
             <Sunset size={14} /> <span>Sunset</span>
           </button>
@@ -222,6 +381,15 @@ export default function App() {
         </div>
 
         <div className="top-actions">
+          <button
+            className={`icon-btn ${tourIndex !== null ? 'btn-active' : ''}`}
+            title="Guided Campus Tour"
+            onClick={() =>
+              tourIndex !== null ? (setTourIndex(null), setTourPlaying(false)) : startGuidedTour()
+            }
+          >
+            <Sparkles size={17} />
+          </button>
           <button
             className={`icon-btn ${settings.walkMode ? 'btn-active' : ''}`}
             title="Walk mode"
@@ -237,18 +405,25 @@ export default function App() {
             <Plane size={17} />
           </button>
           <button
-            className={`icon-btn ${settings.autoOrbit ? 'btn-active' : ''}`}
-            title={settings.autoOrbit ? 'Pause scenic orbit' : 'Auto-orbit view'}
-            onClick={() => toggleSetting('autoOrbit')}
-          >
-            {settings.autoOrbit ? <Pause size={17} /> : <Play size={17} />}
-          </button>
-          <button
             className={`icon-btn ${settings.measureMode ? 'btn-active' : ''}`}
             title="Measure distance"
             onClick={toggleMeasureMode}
           >
             <Ruler size={17} />
+          </button>
+          <button
+            className="icon-btn desktop-only"
+            title="Save 3D PNG Snapshot"
+            onClick={handleSnapshot}
+          >
+            <Camera size={17} />
+          </button>
+          <button
+            className="icon-btn desktop-only"
+            title="Copy shareable link"
+            onClick={handleShareLink}
+          >
+            <Share2 size={17} />
           </button>
           <button
             className="icon-btn desktop-only"
@@ -375,7 +550,27 @@ export default function App() {
           </div>
 
           <div className="side-bottom">
-            <div className="section-label">PRESENTATION &amp; LAYERS</div>
+            <div className="section-label">SUN PATH, LAYERS &amp; QUALITY</div>
+
+            {settings.lighting !== 'night' && (
+              <div className="sun-slider-box">
+                <div className="sun-slider-head">
+                  <span>
+                    <Clock size={12} /> Sun Time
+                  </span>
+                  <strong>{formatHour(settings.sunHour)}</strong>
+                </div>
+                <input
+                  type="range"
+                  min="6"
+                  max="19.5"
+                  step="0.25"
+                  value={settings.sunHour}
+                  onChange={(e) => updateSetting('sunHour', Number(e.target.value))}
+                />
+              </div>
+            )}
+
             <div className="mode-select-row">
               <label>
                 <Layers size={13} /> View Mode
@@ -385,6 +580,7 @@ export default function App() {
                 onChange={(e) => updateSetting('viewMode', e.target.value)}
               >
                 <option value="standard">Realistic Master Plan</option>
+                <option value="zoning">Zoning Color Map</option>
                 <option value="architectural">Architectural White</option>
                 <option value="wireframe">Wireframe Mesh</option>
                 <option value="boundary">Boundary &amp; Plots</option>
@@ -406,6 +602,12 @@ export default function App() {
             </div>
 
             <div className="layer-grid">
+              <button
+                className={`layer-chip ${settings.showCirculation ? 'on' : ''}`}
+                onClick={() => toggleSetting('showCirculation')}
+              >
+                <Route size={13} /> Kitchen Flows
+              </button>
               <button
                 className={`layer-chip ${settings.labels ? 'on' : ''}`}
                 onClick={() => toggleSetting('labels')}
@@ -430,6 +632,14 @@ export default function App() {
               >
                 <Ruler size={13} /> Plot Grid
               </button>
+              <button
+                className={`layer-chip ${settings.quality === 'high' ? 'on' : ''}`}
+                onClick={() =>
+                  updateSetting('quality', settings.quality === 'high' ? 'balanced' : 'high')
+                }
+              >
+                <Sparkles size={13} /> {settings.quality === 'high' ? 'High FX' : '60fps Eco'}
+              </button>
             </div>
           </div>
         </aside>
@@ -442,11 +652,14 @@ export default function App() {
             zones={ZONES}
             selectedBuilding={selectedBuilding}
             selectedFloor={selectedFloor}
+            explodeFloors={explodeFloors}
             activeCategory={activeCategory}
             settings={settings}
             flyoverActive={flyoverActive}
             onSelectBuilding={selectBuilding}
             onHoverBuilding={setHoveredBuilding}
+            onSelectRoom={focusRoom}
+            onInteriorRooms={setInteriorRooms}
             onMeasurePoints={setMeasurePoints}
             onReady={setSceneApi}
           />
@@ -462,7 +675,56 @@ export default function App() {
                 <span>{p.label}</span>
               </button>
             ))}
+            <button
+              className={settings.showCirculation ? 'selected-tool' : ''}
+              onClick={() => toggleSetting('showCirculation')}
+            >
+              <Route size={13} /> <span>Flows</span>
+            </button>
+            <button
+              className={settings.viewMode === 'zoning' ? 'selected-tool' : ''}
+              onClick={() =>
+                updateSetting('viewMode', settings.viewMode === 'zoning' ? 'standard' : 'zoning')
+              }
+            >
+              <Layers size={13} /> <span>Zoning</span>
+            </button>
           </div>
+
+          {activeTourStop && (
+            <div className="tour-card">
+              <div className="tour-head">
+                <span className="eyebrow">
+                  GUIDED TOUR · {tourIndex + 1} / {TOUR_STOPS.length}
+                </span>
+                <div className="tour-controls">
+                  <button
+                    title={tourPlaying ? 'Pause tour' : 'Resume tour'}
+                    onClick={() => setTourPlaying((p) => !p)}
+                  >
+                    {tourPlaying ? <Pause size={13} /> : <Play size={13} />}
+                  </button>
+                  <button title="Previous stop" onClick={() => stepTour(-1)}>
+                    <ChevronLeft size={14} />
+                  </button>
+                  <button title="Next stop" onClick={() => stepTour(1)}>
+                    <ChevronRight size={14} />
+                  </button>
+                  <button
+                    title="End tour"
+                    onClick={() => {
+                      setTourIndex(null);
+                      setTourPlaying(false);
+                    }}
+                  >
+                    <X size={14} />
+                  </button>
+                </div>
+              </div>
+              <h3>{activeTourStop.title}</h3>
+              <p>{activeTourStop.description}</p>
+            </div>
+          )}
 
           {settings.measureMode && (
             <div className="measure-banner">
@@ -545,11 +807,16 @@ export default function App() {
                     : 'MAIN CAMPUS · 20 ACRES'}
                 </span>
                 <div className="detail-nav">
+                  <button title="Share building view" onClick={handleShareLink}>
+                    <Share2 size={14} />
+                  </button>
                   <button
                     aria-label="Close"
                     onClick={() => {
                       setSelectedId(null);
                       setSelectedFloor(null);
+                      setExplodeFloors(false);
+                      setSelectedRoom(null);
                     }}
                   >
                     <X size={16} />
@@ -565,32 +832,138 @@ export default function App() {
                     <span>
                       <DoorOpen size={13} /> INSIDE CUTAWAY &amp; ROOMS
                     </span>
-                    <button
-                      className={`inside-cta ${selectedFloor ? 'active' : ''}`}
-                      onClick={() =>
-                        openFloorInterior(selectedBuilding, selectedFloor ? null : 1)
-                      }
-                    >
-                      {selectedFloor ? 'Exit Inside' : 'View Inside'}
-                    </button>
+                    <div className="inside-btn-group">
+                      {selectedBuilding.floors > 1 && (
+                        <button
+                          className={`inside-mini ${explodeFloors ? 'active' : ''}`}
+                          title="Explode all floors vertically"
+                          onClick={() =>
+                            openFloorInterior(
+                              selectedBuilding,
+                              explodeFloors ? null : 1,
+                              !explodeFloors
+                            )
+                          }
+                        >
+                          <Rows3 size={12} /> Explode
+                        </button>
+                      )}
+                      {(selectedFloor || explodeFloors) && (
+                        <button
+                          className="inside-mini"
+                          title="Walk inside at eye level"
+                          onClick={enterRoomWalk}
+                        >
+                          <Footprints size={12} /> Walk Room
+                        </button>
+                      )}
+                      <button
+                        className={`inside-cta ${selectedFloor || explodeFloors ? 'active' : ''}`}
+                        onClick={() =>
+                          openFloorInterior(
+                            selectedBuilding,
+                            selectedFloor || explodeFloors ? null : 1,
+                            false
+                          )
+                        }
+                      >
+                        {selectedFloor || explodeFloors ? 'Exit Inside' : 'View Inside'}
+                      </button>
+                    </div>
                   </div>
                   <div className="floor-chips">
                     <button
-                      className={selectedFloor === null ? 'active' : ''}
-                      onClick={() => openFloorInterior(selectedBuilding, null)}
+                      className={selectedFloor === null && !explodeFloors ? 'active' : ''}
+                      onClick={() => openFloorInterior(selectedBuilding, null, false)}
                     >
                       Exterior
                     </button>
                     {Array.from({ length: selectedBuilding.floors }, (_, i) => i + 1).map((f) => (
                       <button
                         key={f}
-                        className={selectedFloor === f ? 'active' : ''}
-                        onClick={() => openFloorInterior(selectedBuilding, f)}
+                        className={selectedFloor === f && !explodeFloors ? 'active' : ''}
+                        onClick={() => openFloorInterior(selectedBuilding, f, false)}
                       >
                         Floor {f}
                       </button>
                     ))}
                   </div>
+                </div>
+              )}
+
+              {/* Interactive 2D SVG Floor-Plan Minimap */}
+              {interiorRooms.length > 0 && (
+                <div className="floorplan-box">
+                  <div className="floorplan-head">
+                    <span>
+                      2D FLOOR SCHEMATIC · FLOOR {selectedFloor || 1}
+                    </span>
+                    <small>Tap room to inspect</small>
+                  </div>
+                  <svg
+                    className="floorplan-svg"
+                    viewBox={`${-interiorRooms[0].w / 2 - 1} ${-interiorRooms[0].d / 2 - 1} ${
+                      interiorRooms[0].w + 2
+                    } ${interiorRooms[0].d + 2}`}
+                  >
+                    <rect
+                      x={-interiorRooms[0].w / 2}
+                      y={-interiorRooms[0].d / 2}
+                      width={interiorRooms[0].w}
+                      height={interiorRooms[0].d}
+                      fill="rgba(16, 40, 29, 0.9)"
+                      stroke="#d6b66b"
+                      strokeWidth="0.4"
+                    />
+                    {interiorRooms.map((rm) => {
+                      const active = selectedRoom?.id === rm.id;
+                      return (
+                        <g
+                          key={rm.id}
+                          style={{ cursor: 'pointer' }}
+                          onClick={() => focusRoom(rm)}
+                        >
+                          <rect
+                            x={rm.lx - rm.rw / 2}
+                            y={rm.lz - rm.rd / 2}
+                            width={rm.rw}
+                            height={rm.rd}
+                            rx="0.5"
+                            fill={active ? 'rgba(214, 182, 107, 0.35)' : 'rgba(37, 74, 56, 0.85)'}
+                            stroke={active ? '#ffe399' : 'rgba(214, 182, 107, 0.45)'}
+                            strokeWidth={active ? '0.5' : '0.25'}
+                          />
+                          <text
+                            x={rm.lx}
+                            y={rm.lz + 0.4}
+                            textAnchor="middle"
+                            fill="#f6efe0"
+                            fontSize="1.35"
+                            fontWeight="700"
+                          >
+                            {rm.name.slice(0, 14)}
+                          </text>
+                        </g>
+                      );
+                    })}
+                  </svg>
+                </div>
+              )}
+
+              {selectedRoom && (
+                <div className="room-info-box">
+                  <div className="room-info-head">
+                    <strong>{selectedRoom.name}</strong>
+                    <button onClick={() => setSelectedRoom(null)}>
+                      <X size={13} />
+                    </button>
+                  </div>
+                  <div className="room-info-meta">
+                    <span>{selectedRoom.area} m²</span>
+                    <span>·</span>
+                    <span>{selectedRoom.capacity}</span>
+                  </div>
+                  <small>{selectedRoom.equipment}</small>
                 </div>
               )}
 
@@ -655,15 +1028,23 @@ export default function App() {
                 Tap to inspect <strong>{hoveredBuilding.name}</strong>
               </span>
             ) : (
-              <span>Drag to orbit · Pinch/Scroll to zoom · Tap any building for inside rooms</span>
+              <span>Drag to orbit · Scroll to zoom · Tap any building or inside room</span>
             )}
           </div>
 
-          {/* Mobile Quick Dock */}
           <div className="mobile-dock">
             <button onClick={() => setMenuOpen(true)}>
               <Building2 size={16} />
               <span>Explore</span>
+            </button>
+            <button
+              className={tourIndex !== null ? 'active' : ''}
+              onClick={() =>
+                tourIndex !== null ? (setTourIndex(null), setTourPlaying(false)) : startGuidedTour()
+              }
+            >
+              <Sparkles size={16} />
+              <span>Tour</span>
             </button>
             <button onClick={cycleLighting}>
               {settings.lighting === 'night' ? (
@@ -681,7 +1062,7 @@ export default function App() {
             </button>
             <button onClick={() => applyPreset(CAMERA_PRESETS[0])}>
               <RotateCcw size={16} />
-              <span>Overview</span>
+              <span>Reset</span>
             </button>
           </div>
         </section>

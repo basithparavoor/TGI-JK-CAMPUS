@@ -690,14 +690,92 @@ export const CAMERA_PRESETS = [
   },
 ];
 
+export const TOUR_STOPS = [
+  {
+    id: 'tour-gates',
+    title: 'Facing Grand Gatehouses & Public Boulevard',
+    subtitle: 'Central Axis Alignment (X = 0)',
+    description:
+      'Both campuses face one another directly across the landscaped 40 m public boulevard, sharing the exact same central axis through the roundabout and pedestrian crosswalks.',
+    target: [0, 4, 0],
+    pos: [78, 42, 20],
+  },
+  {
+    id: 'tour-masjid',
+    title: 'The Grand Masjid & Prayer Plaza',
+    subtitle: 'Main Campus · Spiritual Heart',
+    description:
+      'Anchored near the central junction with a gilded ribbed dome, four multi-tiered minarets, marble ablution court, and twin reflection fountains.',
+    target: [48, 10, -152],
+    pos: [6, 44, -92],
+  },
+  {
+    id: 'tour-guest',
+    title: 'Guest, Scholars & Authorities Residence',
+    subtitle: 'Main Campus · Hospitality Suites',
+    description:
+      'Immediately east of the Grand Masjid, providing serene contemporary apartments for visiting scholars, dignitaries, and senior staff.',
+    target: [115, 8, -153],
+    pos: [168, 48, -96],
+  },
+  {
+    id: 'tour-boys',
+    title: "Boys' Residential & Academic Campus",
+    subtitle: 'Main Campus · 20-Acre North Precinct',
+    description:
+      'Spacious northern enclave featuring separate Junior and Senior dormitories, Boys College, School of Qur’an, Dining Hall, Recreation Centre, and Football Annex.',
+    target: [0, 2, -252],
+    pos: [0, 128, -110],
+  },
+  {
+    id: 'tour-sports',
+    title: 'Multipurpose Sports & Events Ground',
+    subtitle: 'Football & Institutional Gathering Modes',
+    description:
+      'Adaptable 400 m synthetic track and regulation football pitch with a 5,000+ tensile-canopy grandstand and switchable stage mode.',
+    target: [-60, 4, -153],
+    pos: [-60, 56, -70],
+  },
+  {
+    id: 'tour-academic',
+    title: 'Public School, Arts & Science Colleges',
+    subtitle: 'Main Campus · Separated Institutions',
+    description:
+      'Enclosed by a medium-height landscaped wall with three distinct buildings: Thaiba Public School (KG–12), Arts College, and Science College.',
+    target: [-72, 4, -74],
+    pos: [-72, 58, 14],
+  },
+  {
+    id: 'tour-office',
+    title: 'State Central Office, Auditorium & Central Canteen',
+    subtitle: 'Governance & Food Distribution Hub',
+    description:
+      'TISC HQ courtyard, elliptical Convention Auditorium, and circular glass-rotunda Canteen & Central Kitchen supplying Boys’, Girls’, and Guest dining halls.',
+    target: [72, 5, -68],
+    pos: [86, 62, 16],
+  },
+  {
+    id: 'tour-girls',
+    title: "Girls' Campus (5 Acres · 18° Orientation)",
+    subtitle: 'Independent Enclosed Sanctuary',
+    description:
+      'Directly opposite the Main Campus with a high-priority privacy wall, north-facing entrance gate, private fountain promenade, and all 8 buildings oriented at 18°.',
+    target: [0, 4, 76],
+    pos: [0, 86, 198],
+  },
+];
+
 export const DEFAULT_SETTINGS = {
   lighting: 'day', // 'day' | 'golden' | 'night'
-  viewMode: 'standard', // 'standard' | 'architectural' | 'wireframe' | 'boundary' | 'buildings_only' | 'landscape_only'
+  sunHour: 11.5, // 6..20
+  viewMode: 'standard', // 'standard' | 'zoning' | 'architectural' | 'wireframe' | 'boundary' | 'buildings_only' | 'landscape_only'
   sportsMode: 'sports', // 'sports' | 'event'
+  quality: 'high', // 'high' | 'balanced'
   labels: true,
   showPrivacyWall: true,
   showTrees: true,
   showDimensions: true,
+  showCirculation: false,
   autoOrbit: false,
   walkMode: false,
   measureMode: false,

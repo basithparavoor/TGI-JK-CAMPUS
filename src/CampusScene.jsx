@@ -1,6 +1,10 @@
 import React, { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { createCampusTextures } from './textures.js';
 import {
   makeMaterialSet,
@@ -8,47 +12,15 @@ import {
   buildCampusBoundariesAndGates,
   buildRoadsAndBoulevard,
   buildLandscape,
+  buildCirculationOverlay,
   createBuildingLabel,
 } from './builders.js';
 import { buildBuildingInterior } from './interiorBuilder.js';
 
 const LIGHTING_THEMES = {
-  day: {
-    sky: '#cde2e6',
-    fogNear: 390,
-    fogFar: 860,
-    hemiSky: 0xffffff,
-    hemiGround: 0x5c7a56,
-    hemiInt: 1.28,
-    sunColor: 0xfff3db,
-    sunInt: 2.55,
-    sunPos: [-150, 210, 140],
-    exposure: 1.08,
-  },
-  golden: {
-    sky: '#eec99f',
-    fogNear: 330,
-    fogFar: 740,
-    hemiSky: 0xffe4bd,
-    hemiGround: 0x5c5e44,
-    hemiInt: 1.1,
-    sunColor: 0xffae5c,
-    sunInt: 2.75,
-    sunPos: [-220, 88, 120],
-    exposure: 1.06,
-  },
-  night: {
-    sky: '#0a1622',
-    fogNear: 290,
-    fogFar: 680,
-    hemiSky: 0x8fb0d6,
-    hemiGround: 0x1a2c22,
-    hemiInt: 0.72,
-    sunColor: 0xaac4eb,
-    sunInt: 1.12,
-    sunPos: [120, 180, -110],
-    exposure: 1.1,
-  },
+  day: { sky: '#d9eae7', fogNear: 360, fogFar: 780, hemiSky: 0xffffff, hemiGround: 0x627c5b, hemiInt: 1.25, sunColor: 0xfff3db, sunInt: 2.5, exposure: 1.06 },
+  golden: { sky: '#ebd1b0', fogNear: 310, fogFar: 700, hemiSky: 0xffe4bd, hemiGround: 0x5c5e44, hemiInt: 1.08, sunColor: 0xffae5c, sunInt: 2.7, exposure: 1.04 },
+  night: { sky: '#0b1822', fogNear: 280, fogFar: 650, hemiSky: 0x8fb0d6, hemiGround: 0x1a2c22, hemiInt: 0.72, sunColor: 0xaac4eb, sunInt: 1.1, exposure: 1.08 },
 };
 
 export default function CampusScene({
@@ -56,24 +28,36 @@ export default function CampusScene({
   zones,
   selectedBuilding,
   selectedFloor,
+  explodeFloors,
   activeCategory,
   settings,
   flyoverActive,
   onSelectBuilding,
   onHoverBuilding,
+  onSelectRoom,
+  onInteriorRooms,
   onMeasurePoints,
   onReady,
 }) {
   const hostRef = useRef(null);
   const ringRef = useRef(null);
   const controlsRef = useRef(null);
+  const cameraRef = useRef(null);
   const buildingGroupsRef = useRef({});
   const interiorMountRef = useRef(null);
+  const roomHitsRef = useRef([]);
+  const circulationRef = useRef(null);
   const texRef = useRef(null);
   const matSetRef = useRef(null);
+  const sunRef = useRef(null);
+  const hemiRef = useRef(null);
+  const sceneRef = useRef(null);
+  const walkYRef = useRef(2.6);
 
   const selectCb = useRef(onSelectBuilding);
   const hoverCb = useRef(onHoverBuilding);
+  const roomCb = useRef(onSelectRoom);
+  const roomsListCb = useRef(onInteriorRooms);
   const measureCb = useRef(onMeasurePoints);
   const walkRef = useRef(settings.walkMode);
   const measureModeRef = useRef(settings.measureMode);
@@ -81,6 +65,8 @@ export default function CampusScene({
 
   selectCb.current = onSelectBuilding;
   hoverCb.current = onHoverBuilding;
+  roomCb.current = onSelectRoom;
+  roomsListCb.current = onInteriorRooms;
   measureCb.current = onMeasurePoints;
   walkRef.current = settings.walkMode;
   measureModeRef.current = settings.measureMode;
@@ -90,6 +76,7 @@ export default function CampusScene({
     const host = hostRef.current;
     if (!host) return;
 
+    const isHigh = settings.quality !== 'balanced';
     const theme = LIGHTING_THEMES[settings.lighting] || LIGHTING_THEMES.day;
     const viewMode = settings.viewMode || 'standard';
     const showBuildings = viewMode !== 'landscape_only';
@@ -98,17 +85,23 @@ export default function CampusScene({
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(theme.sky);
     scene.fog = new THREE.Fog(theme.sky, theme.fogNear, theme.fogFar);
+    sceneRef.current = scene;
 
     const camera = new THREE.PerspectiveCamera(
       45,
       host.clientWidth / Math.max(1, host.clientHeight),
       0.5,
-      1600
+      1500
     );
     camera.position.set(0, 235, 290);
+    cameraRef.current = camera;
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    const renderer = new THREE.WebGLRenderer({
+      antialias: true,
+      powerPreference: 'high-performance',
+      preserveDrawingBuffer: true,
+    });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isHigh ? 2 : 1.25));
     renderer.setSize(host.clientWidth, host.clientHeight);
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -121,14 +114,13 @@ export default function CampusScene({
     controls.enableDamping = true;
     controls.dampingFactor = 0.065;
     controls.maxPolarAngle = Math.PI / 2.04;
-    controls.minDistance = 8;
+    controls.minDistance = 6;
     controls.maxDistance = 520;
     controls.target.set(0, 0, -68);
     controls.autoRotate = Boolean(settings.autoOrbit);
     controls.autoRotateSpeed = 0.45;
     controlsRef.current = controls;
 
-    // Sky Dome + PMREM Environment Map for realistic glass, gold, water & marble reflections
     const tex = createCampusTextures(settings.lighting);
     texRef.current = tex;
 
@@ -152,19 +144,46 @@ export default function CampusScene({
     scene.environmentIntensity = settings.lighting === 'night' ? 0.38 : 0.72;
     pmrem.dispose();
 
-    scene.add(new THREE.HemisphereLight(theme.hemiSky, theme.hemiGround, theme.hemiInt));
+    const hemi = new THREE.HemisphereLight(theme.hemiSky, theme.hemiGround, theme.hemiInt);
+    scene.add(hemi);
+    hemiRef.current = hemi;
+
     const sun = new THREE.DirectionalLight(theme.sunColor, theme.sunInt);
-    sun.position.set(...theme.sunPos);
+    sun.position.set(-150, 210, 140);
     sun.castShadow = true;
-    sun.shadow.mapSize.set(2048, 2048);
-    sun.shadow.camera.left = -260;
-    sun.shadow.camera.right = 260;
-    sun.shadow.camera.top = 260;
-    sun.shadow.camera.bottom = -260;
+    const smSize = isHigh ? 2048 : 1024;
+    sun.shadow.mapSize.set(smSize, smSize);
+    sun.shadow.camera.left = -250;
+    sun.shadow.camera.right = 250;
+    sun.shadow.camera.top = 250;
+    sun.shadow.camera.bottom = -250;
     sun.shadow.camera.near = 20;
     sun.shadow.camera.far = 650;
     sun.shadow.bias = -0.0004;
     scene.add(sun);
+    sunRef.current = sun;
+
+    const fillLight = new THREE.DirectionalLight(
+      settings.lighting === 'night' ? 0x456b99 : 0xc6e2ff,
+      settings.lighting === 'night' ? 0.35 : 0.62
+    );
+    fillLight.position.set(170, 110, -140);
+    scene.add(fillLight);
+
+    let composer = null;
+    if (isHigh) {
+      composer = new EffectComposer(renderer);
+      composer.addPass(new RenderPass(scene, camera));
+      composer.addPass(
+        new UnrealBloomPass(
+          new THREE.Vector2(host.clientWidth, host.clientHeight),
+          settings.lighting === 'night' ? 0.42 : 0.18,
+          0.52,
+          settings.lighting === 'night' ? 0.74 : 0.88
+        )
+      );
+      composer.addPass(new OutputPass());
+    }
 
     const M = makeMaterialSet(tex, settings.lighting, viewMode);
     matSetRef.current = M;
@@ -214,13 +233,21 @@ export default function CampusScene({
       addRectOutline(176, 115, 0, 77.5);
     }
 
+    let animatedVehicles = [];
+    let fountainSprays = [];
     if (showLandscape) {
-      buildRoadsAndBoulevard(root, M);
+      const roadRes = buildRoadsAndBoulevard(root, M);
+      animatedVehicles = roadRes.animatedVehicles;
+      fountainSprays = roadRes.fountainSprays;
       if (settings.showTrees) buildLandscape(root, M);
     }
     if (showBuildings || viewMode === 'boundary') {
       buildCampusBoundariesAndGates(root, settings.showPrivacyWall, M);
     }
+
+    const circGroup = buildCirculationOverlay(root);
+    circGroup.visible = Boolean(settings.showCirculation);
+    circulationRef.current = circGroup;
 
     const clickable = [];
     const groupMap = {};
@@ -229,7 +256,14 @@ export default function CampusScene({
     if (showBuildings) {
       buildings.forEach((b) => {
         const matchesCat = activeCategory === 'all' || b.category === activeCategory;
-        const { group, hit } = buildBuildingEntity(root, b, M, settings.sportsMode);
+        const { group, hit } = buildBuildingEntity(
+          root,
+          b,
+          M,
+          zoneColorMap[b.zone],
+          settings.sportsMode,
+          fountainSprays
+        );
         groupMap[b.id] = group;
 
         if (!matchesCat) {
@@ -313,16 +347,31 @@ export default function CampusScene({
 
     onReady?.({
       flyTo,
-      overview: () => flyTo([0, 0, -68], [0, 235, 290]),
-      enterWalkMode: () => {
+      overview: () => {
+        walkYRef.current = 2.6;
+        flyTo([0, 0, -68], [0, 235, 290]);
+      },
+      enterWalkMode: (customPos = null, customTarget = null) => {
         fly = null;
-        camera.position.set(0, 2.6, 6);
-        controls.target.set(0, 2.6, -24);
+        if (customPos && customTarget) {
+          walkYRef.current = customPos[1];
+          camera.position.set(...customPos);
+          controls.target.set(...customTarget);
+        } else {
+          walkYRef.current = 2.6;
+          camera.position.set(0, 2.6, 6);
+          controls.target.set(0, 2.6, -24);
+        }
         controls.update();
       },
       clearMeasure: () => {
         measurePoints = [];
         updateMeasureVisuals();
+      },
+      takeSnapshot: () => {
+        if (composer) composer.render();
+        else renderer.render(scene, camera);
+        return renderer.domElement.toDataURL('image/png');
       },
     });
 
@@ -368,6 +417,16 @@ export default function CampusScene({
         return;
       }
 
+      // Check room hotspots inside active cutaway first
+      if (roomHitsRef.current.length) {
+        const rHits = raycaster.intersectObjects(roomHitsRef.current, false);
+        const room = rHits.find((h) => h.object.userData?.room)?.object.userData.room;
+        if (room) {
+          roomCb.current?.(room);
+          return;
+        }
+      }
+
       const hits = raycaster.intersectObjects(clickable, false);
       const hit = hits.find((h) => h.object.userData?.building)?.object.userData.building || null;
       if (hit) selectCb.current?.(hit);
@@ -380,6 +439,13 @@ export default function CampusScene({
       }
       getPointerCoords(e);
       raycaster.setFromCamera(pointer, camera);
+      if (roomHitsRef.current.length) {
+        const rHits = raycaster.intersectObjects(roomHitsRef.current, false);
+        if (rHits.length) {
+          renderer.domElement.style.cursor = 'pointer';
+          return;
+        }
+      }
       const hits = raycaster.intersectObjects(clickable, false);
       const hit = hits.find((h) => h.object.userData?.building)?.object.userData.building || null;
       renderer.domElement.style.cursor = hit ? 'pointer' : 'grab';
@@ -397,6 +463,7 @@ export default function CampusScene({
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
+      composer?.setSize(w, h);
     };
     const ro = new ResizeObserver(resize);
     ro.observe(host);
@@ -424,7 +491,7 @@ export default function CampusScene({
       }
 
       if (walkRef.current) {
-        const speed = 28 * dt;
+        const speed = 24 * dt;
         camera.getWorldDirection(forward);
         forward.y = 0;
         forward.normalize();
@@ -439,7 +506,7 @@ export default function CampusScene({
           camera.position.add(move);
           controls.target.add(move);
         }
-        camera.position.y = 2.6;
+        camera.position.y = walkYRef.current;
       }
 
       if (ringMesh.visible) {
@@ -447,8 +514,22 @@ export default function CampusScene({
         ringMesh.scale.set(ringMesh.userData.rx * pulse, ringMesh.userData.rz * pulse, 1);
       }
 
+      // Animate water ripples, fountain sprays, and boulevard traffic
+      tex.waterNormalTex.offset.x = (now * 0.00003) % 1;
+      tex.waterNormalTex.offset.y = (now * 0.00002) % 1;
+      fountainSprays.forEach((jet, idx) => {
+        const s = 0.88 + Math.sin(now * 0.008 + idx) * 0.16;
+        jet.scale.set(1, s, 1);
+      });
+      animatedVehicles.forEach((v) => {
+        v.position.x += (v.userData.speed || 0) * dt;
+        if (v.position.x > 250) v.position.x = -250;
+        if (v.position.x < -250) v.position.x = 250;
+      });
+
       controls.update();
-      renderer.render(scene, camera);
+      if (composer) composer.render();
+      else renderer.render(scene, camera);
     };
     raf = requestAnimationFrame(animate);
 
@@ -463,6 +544,7 @@ export default function CampusScene({
       renderer.domElement.removeEventListener('pointermove', onPointerMove);
       controls.dispose();
       envRT.dispose();
+      composer?.dispose();
       renderer.dispose();
       tex.disposeAll();
       root.traverse((obj) => {
@@ -483,17 +565,45 @@ export default function CampusScene({
     settings.lighting,
     settings.viewMode,
     settings.sportsMode,
+    settings.quality,
     settings.labels,
     settings.showPrivacyWall,
     settings.showTrees,
     settings.showDimensions,
   ]);
 
+  // Real-time Sun Path Slider updates without rebuilding scene
+  useEffect(() => {
+    const sun = sunRef.current;
+    const hemi = hemiRef.current;
+    const scene = sceneRef.current;
+    if (!sun || !hemi || !scene || settings.lighting === 'night') return;
+
+    const hour = Number(settings.sunHour) || 12;
+    const norm = Math.max(0, Math.min(1, (hour - 6) / 14)); // 6:00 -> 20:00
+    const angle = norm * Math.PI;
+    const x = -Math.cos(angle) * 240;
+    const y = Math.max(24, Math.sin(angle) * 230);
+    const z = 110 + Math.sin(angle) * 35;
+    sun.position.set(x, y, z);
+
+    const lowSun = 1 - Math.sin(angle);
+    sun.color.setHSL(0.08 + (1 - lowSun) * 0.04, 0.25 + lowSun * 0.65, 0.72 + (1 - lowSun) * 0.2);
+    sun.intensity = 1.6 + Math.sin(angle) * 1.15;
+    hemi.intensity = 0.85 + Math.sin(angle) * 0.5;
+  }, [settings.sunHour, settings.lighting]);
+
   useEffect(() => {
     if (controlsRef.current) {
       controlsRef.current.autoRotate = Boolean(settings.autoOrbit);
     }
   }, [settings.autoOrbit]);
+
+  useEffect(() => {
+    if (circulationRef.current) {
+      circulationRef.current.visible = Boolean(settings.showCirculation);
+    }
+  }, [settings.showCirculation]);
 
   useEffect(() => {
     const ring = ringRef.current;
@@ -506,6 +616,7 @@ export default function CampusScene({
     Object.values(groups).forEach((grp) => {
       if (grp) grp.visible = true;
     });
+    roomHitsRef.current = [];
 
     while (mount.children.length) {
       const child = mount.children.pop();
@@ -527,16 +638,28 @@ export default function CampusScene({
       ring.scale.set(ring.userData.rx, ring.userData.rz, 1);
 
       const isIndoorCapable = !['stadium', 'courts', 'pitch'].includes(selectedBuilding.archType);
-      if (selectedFloor && isIndoorCapable && tex && M) {
+      if ((selectedFloor || explodeFloors) && isIndoorCapable && tex && M) {
         if (groups[selectedBuilding.id]) {
           groups[selectedBuilding.id].visible = false;
         }
-        buildBuildingInterior(mount, selectedBuilding, selectedFloor, tex, M);
+        const { rooms, roomHitboxes } = buildBuildingInterior(
+          mount,
+          selectedBuilding,
+          selectedFloor || 1,
+          tex,
+          M,
+          Boolean(explodeFloors)
+        );
+        roomHitsRef.current = roomHitboxes;
+        roomsListCb.current?.(rooms);
+      } else {
+        roomsListCb.current?.([]);
       }
     } else {
       ring.visible = false;
+      roomsListCb.current?.([]);
     }
-  }, [selectedBuilding, selectedFloor]);
+  }, [selectedBuilding, selectedFloor, explodeFloors]);
 
   return <div className="scene" ref={hostRef} />;
 }
