@@ -1,6 +1,10 @@
 import React, { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { createCampusTextures } from './textures.js';
 import {
   makeMaterialSet,
@@ -164,6 +168,23 @@ export default function CampusScene({
     sun.shadow.camera.far = 560;
     sun.shadow.bias = -0.00035;
     scene.add(sun);
+
+    // Cool opposite-azimuth sky fill light for crisp 3D sculptural relief on shaded facades
+    const fillLight = new THREE.DirectionalLight(settings.lighting === 'night' ? 0x456b99 : 0xc6e2ff, settings.lighting === 'night' ? 0.35 : 0.65);
+    fillLight.position.set(170, 110, -140);
+    scene.add(fillLight);
+
+    // Post-processing studio pipeline: Render + Subtle Selective Bloom + ACES Output
+    const composer = new EffectComposer(renderer);
+    composer.addPass(new RenderPass(scene, camera));
+    const bloomPass = new UnrealBloomPass(
+      new THREE.Vector2(host.clientWidth, host.clientHeight),
+      settings.lighting === 'night' ? 0.42 : 0.2,
+      0.55,
+      settings.lighting === 'night' ? 0.72 : 0.88
+    );
+    composer.addPass(bloomPass);
+    composer.addPass(new OutputPass());
 
     const M = makeMaterialSet(tex, settings.lighting, viewMode);
     matSetRef.current = M;
@@ -378,6 +399,7 @@ export default function CampusScene({
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
+      composer.setSize(w, h);
     };
     const ro = new ResizeObserver(resize);
     ro.observe(host);
@@ -428,8 +450,12 @@ export default function CampusScene({
         ringMesh.scale.set(ringMesh.userData.rx * pulse, ringMesh.userData.rz * pulse, 1);
       }
 
+      // Subtle animated water ripples
+      tex.waterNormalTex.offset.x = (now * 0.00003) % 1;
+      tex.waterNormalTex.offset.y = (now * 0.00002) % 1;
+
       controls.update();
-      renderer.render(scene, camera);
+      composer.render();
     };
     raf = requestAnimationFrame(animate);
 
@@ -444,6 +470,7 @@ export default function CampusScene({
       renderer.domElement.removeEventListener('pointermove', onPointerMove);
       controls.dispose();
       envRT.dispose();
+      composer.dispose();
       renderer.dispose();
       tex.disposeAll();
       root.traverse((obj) => {

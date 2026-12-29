@@ -176,10 +176,13 @@ export function buildBuildingInterior(parent, b, floorNum, tex, M) {
   interior.position.y = baseY;
   g.add(interior);
 
-  // Warm interior lighting for vivid realistic depth & soft shadows
-  const warmLight = new THREE.PointLight('#ffe7be', 18, Math.max(w, d) * 1.4, 1.3);
-  warmLight.position.set(0, 4.2, 0);
+  // Dual warm interior point lights for realistic soft indoor ambience
+  const warmLight = new THREE.PointLight('#ffe5b8', 22, Math.max(w, d) * 1.4, 1.25);
+  warmLight.position.set(-w * 0.2, 4.4, 0);
   interior.add(warmLight);
+  const warmLight2 = new THREE.PointLight('#fff1d4', 18, Math.max(w, d) * 1.4, 1.25);
+  warmLight2.position.set(w * 0.22, 4.4, 0);
+  interior.add(warmLight2);
 
   const wallIn = new THREE.MeshStandardMaterial({ color: '#f4ede0', roughness: 0.78 });
   const wallTrim = M.sandstoneDark;
@@ -220,20 +223,32 @@ export function buildBuildingInterior(parent, b, floorNum, tex, M) {
       ? tex.woodFloorTex
       : tex.tileFloorTex;
 
-  const floorMat = new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.55, metalness: 0.05 });
+  const floorMat = new THREE.MeshStandardMaterial({
+    map: floorTex,
+    roughness: b.archType === 'masjid' || b.archType === 'quran' ? 0.85 : 0.24,
+    metalness: b.archType === 'masjid' || b.archType === 'quran' ? 0.02 : 0.1,
+  });
 
   // Finished Floor Slab
   box(interior, w - 0.5, 0.18, d - 0.5, floorMat, 0, 0.09, 0, false);
 
-  // Outer Section-Cut Walls with Window Bays & Front Door Opening
+  // Outer Section-Cut Walls with Glazed Panoramic Window Bays, Baseboards & Front Doorway
   const wt = 0.38;
   const doorGap = 4.6;
   const sideW = (w - doorGap) / 2;
-  box(interior, w, wallH, wt, wallIn, 0, wallH / 2, -d / 2 + wt / 2);
+  // Lower wainscot wall + glazed upper strip + gold top rim
+  box(interior, w, 0.95, wt, wallIn, 0, 0.48, -d / 2 + wt / 2);
+  box(interior, w - 1.2, 1.45, 0.14, glassPart, 0, 1.68, -d / 2 + wt / 2, false);
   box(interior, sideW, wallH, wt, wallIn, -w / 2 + sideW / 2, wallH / 2, d / 2 - wt / 2);
   box(interior, sideW, wallH, wt, wallIn, w / 2 - sideW / 2, wallH / 2, d / 2 - wt / 2);
-  box(interior, wt, wallH, d, wallIn, -w / 2 + wt / 2, wallH / 2, 0);
-  box(interior, wt, wallH, d, wallIn, w / 2 - wt / 2, wallH / 2, 0);
+  box(interior, wt, 0.95, d, wallIn, -w / 2 + wt / 2, 0.48, 0);
+  box(interior, 0.14, 1.45, d - 1.2, glassPart, -w / 2 + wt / 2, 1.68, 0, false);
+  box(interior, wt, 0.95, d, wallIn, w / 2 - wt / 2, 0.48, 0);
+  box(interior, 0.14, 1.45, d - 1.2, glassPart, w / 2 - wt / 2, 1.68, 0, false);
+  // Corner wall piers
+  for (const [px, pz] of [[-w / 2 + wt / 2, -d / 2 + wt / 2], [w / 2 - wt / 2, -d / 2 + wt / 2], [-w / 2 + wt / 2, d / 2 - wt / 2], [w / 2 - wt / 2, d / 2 - wt / 2]]) {
+    box(interior, wt * 1.4, wallH, wt * 1.4, wallTrim, px, wallH / 2, pz);
+  }
 
   // Turquoise-and-Gold Cutaway Top Rim
   box(interior, w + 0.1, 0.12, wt + 0.1, M.goldTrim, 0, wallH + 0.06, -d / 2 + wt / 2, false);
