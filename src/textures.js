@@ -32,7 +32,7 @@ export function createCampusTextures(lighting = 'day') {
     return t;
   };
 
-  // Sky Dome equirectangular gradient + soft clouds/stars
+  // Sky Dome
   const skyTex = track(
     makeCanvas(1024, 512, (ctx, w, h) => {
       const g = ctx.createLinearGradient(0, 0, 0, h);
@@ -48,11 +48,11 @@ export function createCampusTextures(lighting = 'day') {
         g.addColorStop(0.68, '#ffd491');
         g.addColorStop(1, '#6a5b46');
       } else {
-        g.addColorStop(0, '#4d8bc9');
-        g.addColorStop(0.35, '#89bee2');
-        g.addColorStop(0.55, '#cfe7ec');
-        g.addColorStop(0.68, '#eaf1e7');
-        g.addColorStop(1, '#628264');
+        g.addColorStop(0, '#5a94c9');
+        g.addColorStop(0.36, '#96c7e6');
+        g.addColorStop(0.56, '#d9ecec');
+        g.addColorStop(0.7, '#eef2ea');
+        g.addColorStop(1, '#6b876a');
       }
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, w, h);
@@ -68,14 +68,13 @@ export function createCampusTextures(lighting = 'day') {
           ctx.fill();
         }
       } else {
-        // Soft painterly cloud wisps
-        for (let i = 0; i < 26; i++) {
-          const cx = ((i * 173) % w);
-          const cy = 90 + ((i * 59) % 165);
+        for (let i = 0; i < 22; i++) {
+          const cx = (i * 173) % w;
+          const cy = 95 + ((i * 59) % 155);
           const rx = 55 + (i % 4) * 35;
           const ry = 14 + (i % 3) * 7;
           const cg = ctx.createRadialGradient(cx, cy, 4, cx, cy, rx);
-          cg.addColorStop(0, isGolden ? 'rgba(255,222,175,0.42)' : 'rgba(255,255,255,0.46)');
+          cg.addColorStop(0, isGolden ? 'rgba(255,222,175,0.4)' : 'rgba(255,255,255,0.42)');
           cg.addColorStop(1, 'rgba(255,255,255,0)');
           ctx.fillStyle = cg;
           ctx.beginPath();
@@ -86,10 +85,10 @@ export function createCampusTextures(lighting = 'day') {
     })
   );
 
-  // Lush micro-textured turf grass
+  // Lush Grass Turf
   const grassTex = track(
     makeCanvas(512, 512, (ctx, w, h) => {
-      ctx.fillStyle = isNight ? '#1e3a27' : isGolden ? '#4c7c41' : '#538e46';
+      ctx.fillStyle = isNight ? '#1e3a27' : isGolden ? '#527e42' : '#5b9249';
       ctx.fillRect(0, 0, w, h);
       let s = 99;
       const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
@@ -99,20 +98,20 @@ export function createCampusTextures(lighting = 'day') {
         const r = 1 + rnd() * 3.5;
         ctx.fillStyle =
           i % 3 === 0
-            ? isNight ? 'rgba(42,78,52,0.45)' : 'rgba(104,166,76,0.34)'
-            : isNight ? 'rgba(18,36,24,0.45)' : 'rgba(56,105,46,0.28)';
+            ? isNight ? 'rgba(42,78,52,0.45)' : 'rgba(116,174,84,0.34)'
+            : isNight ? 'rgba(18,36,24,0.45)' : 'rgba(58,108,48,0.28)';
         ctx.fillRect(x, y, r, r * 1.4);
       }
     })
   );
   grassTex.wrapS = THREE.RepeatWrapping;
   grassTex.wrapT = THREE.RepeatWrapping;
-  grassTex.repeat.set(16, 16);
+  grassTex.repeat.set(14, 14);
 
-  // Fine asphalt aggregate grain
+  // Asphalt Grain
   const asphaltTex = track(
     makeCanvas(256, 256, (ctx, w, h) => {
-      ctx.fillStyle = isNight ? '#21262a' : '#353b3f';
+      ctx.fillStyle = isNight ? '#21262a' : '#3a4044';
       ctx.fillRect(0, 0, w, h);
       let s = 41;
       const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
@@ -126,21 +125,21 @@ export function createCampusTextures(lighting = 'day') {
   asphaltTex.wrapT = THREE.RepeatWrapping;
   asphaltTex.repeat.set(10, 10);
 
-  // Stone masonry bump map for sandstone walls & facades
+  // Uzbek Brick & Masonry Bump Map
   const stoneBumpTex = track(
     makeDataCanvas(256, 256, (ctx, w, h) => {
-      ctx.fillStyle = '#808080';
+      ctx.fillStyle = '#828282';
       ctx.fillRect(0, 0, w, h);
-      ctx.strokeStyle = '#555555';
+      ctx.strokeStyle = '#525252';
       ctx.lineWidth = 2;
-      const rowH = 32;
+      const rowH = 24;
       for (let y = 0; y < h; y += rowH) {
         ctx.beginPath();
         ctx.moveTo(0, y);
         ctx.lineTo(w, y);
         ctx.stroke();
-        const offset = (y / rowH) % 2 === 0 ? 0 : 32;
-        for (let x = offset; x < w; x += 64) {
+        const offset = (y / rowH) % 2 === 0 ? 0 : 24;
+        for (let x = offset; x < w; x += 48) {
           ctx.beginPath();
           ctx.moveTo(x, y);
           ctx.lineTo(x, y + rowH);
@@ -152,6 +151,147 @@ export function createCampusTextures(lighting = 'day') {
   stoneBumpTex.wrapS = THREE.RepeatWrapping;
   stoneBumpTex.wrapT = THREE.RepeatWrapping;
   stoneBumpTex.repeat.set(4, 2);
+
+  // Traditional Uzbek Ribbed Turquoise Glazed Dome Texture (Samarkand style)
+  const turquoiseDomeTex = track(
+    makeCanvas(512, 256, (ctx, w, h) => {
+      const grad = ctx.createLinearGradient(0, 0, 0, h);
+      grad.addColorStop(0, '#62d4e2');
+      grad.addColorStop(0.45, '#259eb3');
+      grad.addColorStop(0.85, '#176e84');
+      grad.addColorStop(1, '#144c63');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+
+      // Vertical fluted ribs
+      const ribs = 24;
+      const rw = w / ribs;
+      for (let i = 0; i < ribs; i++) {
+        ctx.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.12)' : 'rgba(10,38,54,0.16)';
+        ctx.fillRect(i * rw, 0, rw * 0.5, h);
+      }
+      // Subtle turquoise diamond tile mesh
+      ctx.strokeStyle = 'rgba(202,248,255,0.22)';
+      ctx.lineWidth = 1.5;
+      for (let x = -h; x < w + h; x += 24) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x + h, h);
+        ctx.moveTo(x + h, 0);
+        ctx.lineTo(x, h);
+        ctx.stroke();
+      }
+      // Gold geometric band near base
+      ctx.fillStyle = '#d7af53';
+      ctx.fillRect(0, h - 24, w, 10);
+      ctx.fillStyle = '#1b4a6e';
+      ctx.fillRect(0, h - 14, w, 14);
+    })
+  );
+
+  // Samarkand Cobalt & Turquoise Mosaic Tilework for Pishtaq Iwan Portals & Minaret Bands
+  const mosaicTileTex = track(
+    makeCanvas(256, 256, (ctx, w, h) => {
+      ctx.fillStyle = '#164266';
+      ctx.fillRect(0, 0, w, h);
+      // Outer gold/sandstone border
+      ctx.strokeStyle = '#dfbe7e';
+      ctx.lineWidth = 10;
+      ctx.strokeRect(8, 8, w - 16, h - 16);
+      // Turquoise geometric octagram pattern
+      const step = 64;
+      for (let y = 32; y < h; y += step) {
+        for (let x = 32; x < w; x += step) {
+          ctx.strokeStyle = '#33b3c7';
+          ctx.lineWidth = 3;
+          ctx.strokeRect(x - 18, y - 18, 36, 36);
+          ctx.save();
+          ctx.translate(x, y);
+          ctx.rotate(Math.PI / 4);
+          ctx.strokeStyle = '#f2d38b';
+          ctx.strokeRect(-16, -16, 32, 32);
+          ctx.restore();
+          ctx.fillStyle = '#299db0';
+          ctx.beginPath();
+          ctx.arc(x, y, 7, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    })
+  );
+  mosaicTileTex.wrapS = THREE.RepeatWrapping;
+  mosaicTileTex.wrapT = THREE.RepeatWrapping;
+
+  // Traditional Uzbek Brick & Pointed-Arch Madrasa Facade
+  const facadeTex = track(
+    makeCanvas(1024, 256, (ctx, w, h) => {
+      // Warm buff Uzbekistan fired brick base
+      ctx.fillStyle = '#e5c99e';
+      ctx.fillRect(0, 0, w, h);
+      // Horizontal brick bandings
+      ctx.fillStyle = '#c89f69';
+      ctx.fillRect(0, 0, w, 24);
+      ctx.fillRect(0, h - 22, w, 22);
+      // Turquoise tile frieze accent line
+      ctx.fillStyle = '#238ba0';
+      ctx.fillRect(0, 24, w, 7);
+
+      const cols = 10;
+      const cell = w / cols;
+      for (let i = 0; i < cols; i++) {
+        const cx = i * cell + cell / 2;
+        const aw = cell * 0.62;
+        const ah = 148;
+        const top = 46;
+
+        // Recessed brick iwan frame
+        ctx.fillStyle = '#cca26c';
+        ctx.beginPath();
+        ctx.roundRect(cx - aw / 2 - 6, top - 6, aw + 12, ah + 12, [aw / 2 + 6, aw / 2 + 6, 3, 3]);
+        ctx.fill();
+
+        // Turquoise/cobalt tile spandrel arch header
+        ctx.fillStyle = '#1b5878';
+        ctx.beginPath();
+        ctx.roundRect(cx - aw / 2, top, aw, ah, [aw / 2, aw / 2, 2, 2]);
+        ctx.fill();
+
+        // Glazed arch window inside
+        const winW = aw * 0.72;
+        const winH = ah * 0.82;
+        const winTop = top + 18;
+        const g = ctx.createLinearGradient(0, winTop, 0, winTop + winH);
+        if (isNight) {
+          g.addColorStop(0, '#ffe29c');
+          g.addColorStop(1, '#c9822c');
+        } else if (isGolden) {
+          g.addColorStop(0, '#ffdf9e');
+          g.addColorStop(1, '#557882');
+        } else {
+          g.addColorStop(0, '#23424f');
+          g.addColorStop(1, '#4f7a88');
+        }
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.roundRect(cx - winW / 2, winTop, winW, winH, [winW / 2, winW / 2, 2, 2]);
+        ctx.fill();
+
+        // Lattice wooden panjara mullions
+        ctx.strokeStyle = 'rgba(244,228,196,0.78)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(cx, winTop + 6);
+        ctx.lineTo(cx, winTop + winH);
+        ctx.moveTo(cx - winW / 2, winTop + winH * 0.45);
+        ctx.lineTo(cx + winW / 2, winTop + winH * 0.45);
+        ctx.moveTo(cx - winW / 2, winTop + winH * 0.72);
+        ctx.lineTo(cx + winW / 2, winTop + winH * 0.72);
+        ctx.stroke();
+      }
+    })
+  );
+  facadeTex.wrapS = THREE.RepeatWrapping;
+  facadeTex.wrapT = THREE.RepeatWrapping;
 
   const pitchTex = track(
     makeCanvas(1024, 512, (ctx, w, h) => {
@@ -195,10 +335,10 @@ export function createCampusTextures(lighting = 'day') {
 
   const courtTex = track(
     makeCanvas(512, 512, (ctx, w, h) => {
-      ctx.fillStyle = '#be5d4a';
+      ctx.fillStyle = '#bc5c49';
       ctx.fillRect(0, 0, w, h);
       const pad = 42;
-      ctx.fillStyle = '#297d58';
+      ctx.fillStyle = '#2a7d59';
       ctx.fillRect(pad, pad, w - pad * 2, h - pad * 2);
       ctx.strokeStyle = 'rgba(255,255,255,0.94)';
       ctx.lineWidth = 4;
@@ -219,18 +359,16 @@ export function createCampusTextures(lighting = 'day') {
 
   const plazaTex = track(
     makeCanvas(512, 512, (ctx, w, h) => {
-      ctx.fillStyle = '#eee3cd';
+      ctx.fillStyle = '#e8dcc3';
       ctx.fillRect(0, 0, w, h);
       const step = 64;
       for (let y = 0; y < h; y += step) {
         for (let x = 0; x < w; x += step) {
-          ctx.fillStyle = (x / step + y / step) % 2 === 0 ? '#f3ead7' : '#e6dac0';
+          ctx.fillStyle = (x / step + y / step) % 2 === 0 ? '#eee4cf' : '#dfd1b6';
           ctx.fillRect(x, y, step, step);
-          ctx.strokeStyle = 'rgba(170,145,105,0.34)';
+          ctx.strokeStyle = 'rgba(155,126,86,0.34)';
           ctx.lineWidth = 1.5;
           ctx.strokeRect(x, y, step, step);
-          ctx.strokeStyle = 'rgba(195,170,124,0.22)';
-          ctx.strokeRect(x + 8, y + 8, step - 16, step - 16);
         }
       }
     })
@@ -238,68 +376,6 @@ export function createCampusTextures(lighting = 'day') {
   plazaTex.wrapS = THREE.RepeatWrapping;
   plazaTex.wrapT = THREE.RepeatWrapping;
   plazaTex.repeat.set(5, 5);
-
-  const facadeTex = track(
-    makeCanvas(1024, 256, (ctx, w, h) => {
-      ctx.fillStyle = '#f5ebd6';
-      ctx.fillRect(0, 0, w, h);
-      ctx.fillStyle = '#ddc08f';
-      ctx.fillRect(0, 0, w, 24);
-      ctx.fillRect(0, h - 22, w, 22);
-      ctx.strokeStyle = 'rgba(190,162,118,0.28)';
-      ctx.lineWidth = 1.5;
-      for (let y = 48; y < h - 24; y += 36) {
-        ctx.beginPath();
-        ctx.moveTo(0, y);
-        ctx.lineTo(w, y);
-        ctx.stroke();
-      }
-      const cols = 12;
-      const cell = w / cols;
-      for (let i = 0; i < cols; i++) {
-        const cx = i * cell + cell / 2;
-        const ww = cell * 0.56;
-        const wh = 136;
-        const top = 50;
-        ctx.fillStyle = '#d3b079';
-        ctx.beginPath();
-        ctx.roundRect(cx - ww / 2 - 6, top - 7, ww + 12, wh + 14, [ww / 2 + 6, ww / 2 + 6, 4, 4]);
-        ctx.fill();
-
-        const g = ctx.createLinearGradient(0, top, 0, top + wh);
-        if (isNight) {
-          g.addColorStop(0, '#ffe19a');
-          g.addColorStop(1, '#c98632');
-        } else if (isGolden) {
-          g.addColorStop(0, '#ffe1a3');
-          g.addColorStop(1, '#587e8c');
-        } else {
-          g.addColorStop(0, '#274857');
-          g.addColorStop(1, '#6393a3');
-        }
-        ctx.fillStyle = g;
-        ctx.beginPath();
-        ctx.roundRect(cx - ww / 2, top, ww, wh, [ww / 2, ww / 2, 2, 2]);
-        ctx.fill();
-
-        ctx.strokeStyle = 'rgba(246,236,214,0.82)';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(cx, top + 6);
-        ctx.lineTo(cx, top + wh);
-        ctx.moveTo(cx - ww / 2, top + wh * 0.45);
-        ctx.lineTo(cx + ww / 2, top + wh * 0.45);
-        ctx.moveTo(cx - ww / 2, top + wh * 0.72);
-        ctx.lineTo(cx + ww / 2, top + wh * 0.72);
-        ctx.stroke();
-
-        ctx.fillStyle = '#6f5638';
-        ctx.fillRect(cx - ww / 2 - 4, top + wh + 2, ww + 8, 6);
-      }
-    })
-  );
-  facadeTex.wrapS = THREE.RepeatWrapping;
-  facadeTex.wrapT = THREE.RepeatWrapping;
 
   const solarTex = track(
     makeCanvas(256, 256, (ctx, w, h) => {
@@ -322,60 +398,30 @@ export function createCampusTextures(lighting = 'day') {
     })
   );
 
-  const domeTex = track(
-    makeCanvas(512, 256, (ctx, w, h) => {
-      const grad = ctx.createLinearGradient(0, 0, 0, h);
-      grad.addColorStop(0, '#fce494');
-      grad.addColorStop(0.5, '#d7aa44');
-      grad.addColorStop(1, '#9c7120');
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, w, h);
-      ctx.strokeStyle = 'rgba(255,248,214,0.48)';
-      ctx.lineWidth = 2;
-      const step = 28;
-      for (let x = -h; x < w + h; x += step) {
-        ctx.beginPath();
-        ctx.moveTo(x, 0);
-        ctx.lineTo(x + h, h);
-        ctx.moveTo(x + h, 0);
-        ctx.lineTo(x, h);
-        ctx.stroke();
-      }
-    })
-  );
-
   const wallPanelTex = track(
     makeCanvas(512, 128, (ctx, w, h) => {
-      ctx.fillStyle = '#e8d0a4';
+      ctx.fillStyle = '#dfc396';
       ctx.fillRect(0, 0, w, h);
-      ctx.fillStyle = '#cfa972';
+      ctx.fillStyle = '#c59d65';
       ctx.fillRect(0, 0, w, 14);
       ctx.fillRect(0, h - 12, w, 12);
       for (let i = 0; i < 8; i++) {
         const cx = i * 64 + 32;
-        ctx.fillStyle = '#c49d64';
+        ctx.fillStyle = '#b9905a';
         ctx.beginPath();
         ctx.roundRect(cx - 21, 24, 42, 78, [21, 21, 2, 2]);
         ctx.fill();
-        ctx.fillStyle = '#dfc191';
+        ctx.fillStyle = '#d6b482';
         ctx.beginPath();
         ctx.roundRect(cx - 16, 30, 32, 68, [16, 16, 2, 2]);
         ctx.fill();
-        ctx.strokeStyle = 'rgba(130, 96, 52, 0.35)';
-        ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        ctx.moveTo(cx, 38);
-        ctx.lineTo(cx + 10, 62);
-        ctx.lineTo(cx, 86);
-        ctx.lineTo(cx - 10, 62);
-        ctx.closePath();
-        ctx.stroke();
+        ctx.fillStyle = '#237f94';
+        ctx.fillRect(cx - 8, 36, 16, 6);
       }
     })
   );
   wallPanelTex.wrapS = THREE.RepeatWrapping;
 
-  // Interior floor textures: Marble Tile, Warm Wood Plank, Islamic Prayer Carpet
   const tileFloorTex = track(
     makeCanvas(256, 256, (ctx, w, h) => {
       ctx.fillStyle = '#ece5d6';
@@ -413,17 +459,16 @@ export function createCampusTextures(lighting = 'day') {
 
   const carpetTex = track(
     makeCanvas(512, 512, (ctx, w, h) => {
-      ctx.fillStyle = '#1b5d40';
+      ctx.fillStyle = '#185a47';
       ctx.fillRect(0, 0, w, h);
       const rows = 6;
       const rh = h / rows;
       for (let r = 0; r < rows; r++) {
         const y = r * rh;
-        ctx.fillStyle = r % 2 === 0 ? '#1d6546' : '#17543a';
+        ctx.fillStyle = r % 2 === 0 ? '#1b6754' : '#155444';
         ctx.fillRect(0, y, w, rh);
         ctx.fillStyle = '#d8b45c';
         ctx.fillRect(0, y, w, 4);
-        // Prayer arch niches along each row
         for (let x = 0; x < w; x += 64) {
           ctx.strokeStyle = 'rgba(232,199,115,0.48)';
           ctx.lineWidth = 2;
@@ -438,41 +483,40 @@ export function createCampusTextures(lighting = 'day') {
   carpetTex.wrapT = THREE.RepeatWrapping;
   carpetTex.repeat.set(2, 2);
 
-  const makeGateSign = (subtitle) =>
-    track(
-      makeCanvas(512, 128, (ctx, w, h) => {
-        ctx.fillStyle = '#153324';
-        ctx.fillRect(0, 0, w, h);
-        ctx.strokeStyle = '#dfc072';
-        ctx.lineWidth = 4;
-        ctx.strokeRect(6, 6, w - 12, h - 12);
-        ctx.fillStyle = '#f8e9c1';
-        ctx.textAlign = 'center';
-        ctx.font = 'bold 34px Georgia, serif';
-        ctx.fillText('THAIBA GARDEN', w / 2, 56);
-        ctx.fillStyle = '#d8bc78';
-        ctx.font = 'bold 20px sans-serif';
-        ctx.fillText(subtitle, w / 2, 92);
-      })
-    );
+  const gateSignTex = track(
+    makeCanvas(512, 128, (ctx, w, h) => {
+      ctx.fillStyle = '#143c54';
+      ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = '#dfbe72';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(6, 6, w - 12, h - 12);
+      ctx.fillStyle = '#f8e9c1';
+      ctx.textAlign = 'center';
+      ctx.font = 'bold 34px Georgia, serif';
+      ctx.fillText('THAIBA GARDEN', w / 2, 56);
+      ctx.fillStyle = '#62d0e0';
+      ctx.font = 'bold 20px sans-serif';
+      ctx.fillText('JHARKHAND STATE CENTRAL CAMPUS', w / 2, 92);
+    })
+  );
 
   return {
     skyTex,
     grassTex,
     asphaltTex,
     stoneBumpTex,
+    turquoiseDomeTex,
+    mosaicTileTex,
     pitchTex,
     courtTex,
     plazaTex,
     facadeTex,
     solarTex,
-    domeTex,
     wallPanelTex,
     tileFloorTex,
     woodFloorTex,
     carpetTex,
-    mainGateSignTex: makeGateSign('MAIN CAMPUS · 20 ACRES'),
-    girlsGateSignTex: makeGateSign("GIRLS' CAMPUS · 5 ACRES"),
+    gateSignTex,
     disposeAll: () => textures.forEach((t) => t.dispose()),
   };
 }

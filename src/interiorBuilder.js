@@ -230,7 +230,7 @@ export function buildBuildingInterior(parent, b, floorNum, tex, M) {
     return g;
   }
 
-  if (b.archType === 'rotunda' || b.archType === 'dining' || b.category === 'hospitality') {
+  if (b.archType === 'utilities' || b.category === 'utilities') {
     // Food Court / Dining Hall + Central Kitchen Prep Zone
     const splitZ = -d * 0.1;
     box(interior, w - 1, wallH, 0.25, wallIn, 0, wallH / 2, splitZ);

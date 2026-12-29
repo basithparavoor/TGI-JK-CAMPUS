@@ -21,64 +21,60 @@ export function makeMaterialSet(tex, lighting = 'day', viewMode = 'standard') {
     wire,
     archPresentation,
     grass: mat('#ffffff', 0.92, 0, { map: archPresentation ? null : tex.grassTex }),
-    lawnBright: mat(isNight ? '#2b4f35' : '#5e9b50', 0.9, 0),
-    forestGround: mat(isNight ? '#172a1d' : '#386333', 0.96, 0),
+    lawnBright: mat(isNight ? '#2b4f35' : '#639b4f', 0.9, 0),
+    forestGround: mat(isNight ? '#172a1d' : '#3d6936', 0.96, 0),
     asphalt: mat('#ffffff', 0.86, 0.05, { map: archPresentation ? null : tex.asphaltTex }),
-    sidewalk: mat('#dfd4bf', 0.82, 0.02, { bumpMap: tex.stoneBumpTex, bumpScale: 0.08 }),
+    sidewalk: mat('#ded2bc', 0.82, 0.02, { bumpMap: tex.stoneBumpTex, bumpScale: 0.08 }),
     roadLine: new THREE.MeshBasicMaterial({ color: '#efe9d7', wireframe: wire }),
-    plaza: mat('#ffffff', 0.62, 0.08, {
+    plaza: mat('#ffffff', 0.64, 0.06, {
       map: archPresentation ? null : tex.plazaTex,
       bumpMap: tex.stoneBumpTex,
       bumpScale: 0.05,
     }),
-    sandstone: mat('#e6cba0', 0.74, 0.05, { bumpMap: tex.stoneBumpTex, bumpScale: 0.12 }),
-    sandstoneDark: mat('#caa26b', 0.74, 0.06, { bumpMap: tex.stoneBumpTex, bumpScale: 0.14 }),
-    wallPanel: mat('#ffffff', 0.76, 0.03, {
+    // Uzbek fired brick & sandstone palette
+    sandstone: mat('#dfc195', 0.76, 0.04, { bumpMap: tex.stoneBumpTex, bumpScale: 0.14 }),
+    sandstoneDark: mat('#c49c69', 0.76, 0.05, { bumpMap: tex.stoneBumpTex, bumpScale: 0.16 }),
+    wallPanel: mat('#ffffff', 0.78, 0.03, {
       map: archPresentation ? null : tex.wallPanelTex,
       bumpMap: tex.stoneBumpTex,
       bumpScale: 0.12,
     }),
-    ivory: mat('#f4ebda', 0.68, 0.04),
-    roof: mat('#dcd2be', 0.82, 0.02),
+    ivory: mat('#f1e6d2', 0.7, 0.04),
+    roof: mat('#d6c6ac', 0.84, 0.02),
     bronze: mat('#695239', 0.42, 0.55),
-    facade: mat('#ffffff', 0.58, 0.12, {
+    mosaic: mat('#ffffff', 0.42, 0.15, { map: archPresentation ? null : tex.mosaicTileTex }),
+    turquoiseDome: mat('#ffffff', 0.2, 0.35, {
+      map: archPresentation ? null : tex.turquoiseDomeTex,
+      emissive: isNight ? new THREE.Color('#0c4352') : new THREE.Color('#000000'),
+      emissiveIntensity: isNight ? 0.45 : 0,
+    }),
+    facade: mat('#ffffff', 0.62, 0.08, {
       map: archPresentation ? null : tex.facadeTex,
       bumpMap: tex.stoneBumpTex,
-      bumpScale: 0.06,
+      bumpScale: 0.08,
       emissive: isNight ? new THREE.Color('#4a3110') : new THREE.Color('#000000'),
       emissiveIntensity: isNight ? 0.55 : 0,
     }),
-    glass: mat(isNight ? '#ffd584' : '#74aebf', 0.08, 0.48, {
-      emissive: isNight ? new THREE.Color('#ffbe55') : isGolden ? new THREE.Color('#a47134') : new THREE.Color('#183642'),
+    glass: mat(isNight ? '#ffd584' : '#3a6c7e', 0.12, 0.42, {
+      emissive: isNight ? new THREE.Color('#ffbe55') : isGolden ? new THREE.Color('#a47134') : new THREE.Color('#122a36'),
       emissiveIntensity: isNight ? 0.85 : isGolden ? 0.25 : 0.08,
     }),
-    gold: mat('#d7ad4e', 0.22, 0.82, {
-      map: archPresentation ? null : tex.domeTex,
-      emissive: isNight ? new THREE.Color('#5a4212') : new THREE.Color('#000000'),
-      emissiveIntensity: isNight ? 0.35 : 0,
-    }),
-    goldTrim: mat('#dfb85e', 0.22, 0.85),
+    goldTrim: mat('#dfb85e', 0.24, 0.85),
     solar: mat('#ffffff', 0.18, 0.55, { map: archPresentation ? null : tex.solarTex }),
-    water: mat('#43a2b8', 0.06, 0.38, {
+    water: mat('#3fa0b5', 0.06, 0.38, {
       emissive: isNight ? new THREE.Color('#194c57') : new THREE.Color('#0c2830'),
       emissiveIntensity: 0.35,
     }),
-    track: mat('#bd4d3e', 0.84, 0.02),
+    track: mat('#bc503e', 0.84, 0.02),
     pitch: mat('#ffffff', 0.86, 0, { map: archPresentation ? null : tex.pitchTex }),
     court: mat('#ffffff', 0.8, 0.02, { map: archPresentation ? null : tex.courtTex }),
-    canopy: mat('#f8f5ee', 0.48, 0.06, {
-      side: THREE.DoubleSide,
-      emissive: isNight ? new THREE.Color('#4f422b') : new THREE.Color('#000000'),
-      emissiveIntensity: isNight ? 0.4 : 0,
-    }),
     steel: mat('#b8bec2', 0.32, 0.78),
     iron: mat('#2b3230', 0.42, 0.68),
-    mainSign: mat('#ffffff', 0.35, 0.18, { map: tex.mainGateSignTex }),
-    girlsSign: mat('#ffffff', 0.35, 0.18, { map: tex.girlsGateSignTex }),
+    gateSign: mat('#ffffff', 0.35, 0.18, { map: tex.gateSignTex }),
     lampGlow: new THREE.MeshBasicMaterial({ color: isNight ? '#ffe399' : '#f7efd6' }),
     pinkTree: mat(isNight ? '#874b63' : '#e47ba4', 0.85, 0),
-    treeDark: mat(isNight ? '#1f4228' : '#2c6336', 0.88, 0),
-    treeMid: mat(isNight ? '#2a5634' : '#3f7c45', 0.88, 0),
+    treeDark: mat(isNight ? '#1f4228' : '#2d6336', 0.88, 0),
+    treeMid: mat(isNight ? '#2a5634' : '#407e46', 0.88, 0),
     trunk: mat('#6a4f38', 0.92, 0),
   };
 }
@@ -93,12 +89,12 @@ export function addBox(parent, w, h, d, material, x, y, z, cast = true, receive 
 }
 
 function addSolarArray(parent, w, d, y, M, countX = 2, countZ = 1) {
-  const pw = Math.min(8, (w * 0.62) / countX);
-  const pd = Math.min(4.2, (d * 0.42) / countZ);
+  const pw = Math.min(7.5, (w * 0.62) / countX);
+  const pd = Math.min(3.8, (d * 0.42) / countZ);
   for (let ix = 0; ix < countX; ix++) {
     for (let iz = 0; iz < countZ; iz++) {
-      const x = countX === 1 ? 0 : (ix - (countX - 1) / 2) * (pw + 1.8);
-      const z = countZ === 1 ? 0 : (iz - (countZ - 1) / 2) * (pd + 1.4);
+      const x = countX === 1 ? 0 : (ix - (countX - 1) / 2) * (pw + 1.5);
+      const z = countZ === 1 ? 0 : (iz - (countZ - 1) / 2) * (pd + 1.3);
       const panel = new THREE.Mesh(new THREE.BoxGeometry(pw, 0.2, pd), M.solar);
       panel.position.set(x, y + 0.35, z);
       panel.rotation.x = 0.22;
@@ -108,206 +104,284 @@ function addSolarArray(parent, w, d, y, M, countX = 2, countZ = 1) {
   }
 }
 
-function getFacadeMaterial(customColor, M) {
-  if (!customColor || M.archPresentation) return M.facade;
-  return new THREE.MeshStandardMaterial({
-    color: customColor,
-    roughness: 0.72,
-    metalness: 0.06,
-    wireframe: M.wire,
-  });
+/**
+ * Iconic Uzbek ribbed turquoise melon dome on an octagonal/cylindrical mosaic drum.
+ */
+function addTurquoiseDome(parent, x, y, z, radius, M, withDrum = true) {
+  if (withDrum) {
+    const drum = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.98, radius * 1.04, radius * 0.48, 16), M.mosaic);
+    drum.position.set(x, y + radius * 0.24, z);
+    drum.castShadow = true;
+    parent.add(drum);
+  }
+  const baseY = y + (withDrum ? radius * 0.46 : 0);
+  const dome = new THREE.Mesh(
+    new THREE.SphereGeometry(radius, 32, 20, 0, Math.PI * 2, 0, Math.PI * 0.54),
+    M.turquoiseDome
+  );
+  dome.position.set(x, baseY, z);
+  dome.scale.set(1, 1.18, 1);
+  dome.castShadow = true;
+  parent.add(dome);
+
+  const finial = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.22, radius * 0.42, 8), M.goldTrim);
+  finial.position.set(x, baseY + radius * 1.32, z);
+  parent.add(finial);
 }
 
-function buildStoryBlock(parent, opts, M, customColor = '') {
-  const {
-    x = 0,
-    z = 0,
-    w = 24,
-    d = 16,
-    floors = 3,
-    solar = true,
-    portico = true,
-    porticoDir = 1,
-    balconies = false,
-    accent = false,
-  } = opts;
+/**
+ * Tall Uzbek Pishtaq (monumental framed iwan portal with cobalt/turquoise tile inlay & flanking guldasta turrets).
+ */
+function addPishtaqIwan(parent, x, z, rotY, width, height, depth, M) {
+  const g = new THREE.Group();
+  g.position.set(x, 0, z);
+  g.rotation.y = rotY;
+  parent.add(g);
 
+  addBox(g, width, height, depth, M.sandstone, 0, height / 2, 0);
+  addBox(g, width + 0.5, 0.55, depth + 0.5, M.sandstoneDark, 0, height + 0.25, 0);
+  // Recessed mosaic spandrel panel
+  addBox(g, width * 0.76, height * 0.78, 0.35, M.mosaic, 0, height * 0.48, depth / 2 + 0.08, false);
+  // Pointed-arch glass portal opening
+  addBox(g, width * 0.44, height * 0.56, 0.45, M.glass, 0, height * 0.28, depth / 2 + 0.22, false);
+  // Flanking corner guldasta turrets
+  for (const sx of [-width / 2, width / 2]) {
+    const col = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.65, height + 1.8, 10), M.sandstoneDark);
+    col.position.set(sx, (height + 1.8) / 2, depth / 2);
+    col.castShadow = true;
+    g.add(col);
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(0.62, 12, 8), M.turquoiseDome);
+    cap.position.set(sx, height + 2.0, depth / 2);
+    g.add(cap);
+  }
+}
+
+function buildStoryWing(parent, opts, M) {
+  const { x = 0, z = 0, w = 24, d = 14, floors = 3, solar = false, cornerTurrets = false } = opts;
   const g = new THREE.Group();
   g.position.set(x, 0, z);
   parent.add(g);
 
-  const floorH = 3.2;
+  const floorH = 3.1;
   const h = floors * floorH;
-  const fMat = getFacadeMaterial(customColor, M);
 
-  addBox(g, w + 1.4, 0.6, d + 1.4, M.sandstoneDark, 0, 0.3, 0);
-
-  // Ground-floor arcade colonnade trim
-  for (const px of [-w * 0.44, -w * 0.22, w * 0.22, w * 0.44]) {
-    addBox(g, 0.75, 3.2, 0.9, M.ivory, px, 2.2, d / 2 + 0.35);
-    addBox(g, 0.75, 3.2, 0.9, M.ivory, px, 2.2, -d / 2 - 0.35);
+  addBox(g, w + 1.0, 0.55, d + 1.0, M.sandstoneDark, 0, 0.28, 0);
+  for (let f = 0; f < floors; f++) {
+    const fy = 0.55 + f * floorH + floorH / 2;
+    addBox(g, w, floorH, d, M.facade, 0, fy, 0);
+    addBox(g, w + 0.45, 0.25, d + 0.45, M.sandstone, 0, 0.55 + (f + 1) * floorH, 0, false);
   }
 
-  for (let f = 0; f < floors; f++) {
-    const fy = 0.6 + f * floorH + floorH / 2;
-    const body = new THREE.Mesh(new THREE.BoxGeometry(w, floorH, d), fMat);
-    body.position.set(0, fy, 0);
-    body.castShadow = true;
-    body.receiveShadow = true;
-    g.add(body);
-    addBox(g, w + 0.55, 0.26, d + 0.55, M.sandstone, 0, 0.6 + (f + 1) * floorH, 0, false);
+  // Brick pilasters
+  for (const px of [-w / 2, -w * 0.22, w * 0.22, w / 2]) {
+    addBox(g, 0.8, h + 0.5, 0.8, M.sandstone, px, 0.55 + h / 2, d / 2 + 0.04);
+    addBox(g, 0.8, h + 0.5, 0.8, M.sandstone, px, 0.55 + h / 2, -d / 2 - 0.04);
+  }
 
-    if (balconies && f > 0) {
-      for (const bx of [-w * 0.28, 0, w * 0.28]) {
-        addBox(g, w * 0.18, 0.2, 1.15, M.ivory, bx, fy - 1.15, d / 2 + 0.58);
-        addBox(g, w * 0.18, 0.68, 0.12, M.bronze, bx, fy - 0.75, d / 2 + 1.08, false);
-        addBox(g, w * 0.18, 0.2, 1.15, M.ivory, bx, fy - 1.15, -d / 2 - 0.58);
-        addBox(g, w * 0.18, 0.68, 0.12, M.bronze, bx, fy - 0.75, -d / 2 - 1.08, false);
-      }
+  const roofY = 0.55 + h;
+  addBox(g, w + 0.7, 0.35, d + 0.7, M.roof, 0, roofY + 0.18, 0);
+  addBox(g, w + 0.7, 0.65, 0.45, M.sandstone, 0, roofY + 0.65, d / 2 + 0.12);
+  addBox(g, w + 0.7, 0.65, 0.45, M.sandstone, 0, roofY + 0.65, -d / 2 - 0.12);
+
+  if (cornerTurrets) {
+    for (const [tx, tz] of [[-w / 2, -d / 2], [w / 2, -d / 2], [-w / 2, d / 2], [w / 2, d / 2]]) {
+      const t = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.7, h + 1.6, 10), M.sandstoneDark);
+      t.position.set(tx, (h + 1.6) / 2, tz);
+      g.add(t);
     }
   }
-
-  for (const px of [-w / 2, -w * 0.22, w * 0.22, w / 2]) {
-    addBox(g, 0.9, h + 0.6, 0.9, M.sandstone, px, 0.6 + h / 2, d / 2 + 0.08);
-    addBox(g, 0.9, h + 0.6, 0.9, M.sandstone, px, 0.6 + h / 2, -d / 2 - 0.08);
-  }
-
-  const roofY = 0.6 + h;
-  addBox(g, w + 0.9, 0.42, d + 0.9, M.roof, 0, roofY + 0.2, 0);
-  addBox(g, w + 0.9, 0.72, 0.5, M.sandstone, 0, roofY + 0.76, d / 2 + 0.18);
-  addBox(g, w + 0.9, 0.72, 0.5, M.sandstone, 0, roofY + 0.76, -d / 2 - 0.18);
-  addBox(g, 0.5, 0.72, d + 0.9, M.sandstone, -w / 2 - 0.18, roofY + 0.76, 0);
-  addBox(g, 0.5, 0.72, d + 0.9, M.sandstone, w / 2 + 0.18, roofY + 0.76, 0);
-
-  if (accent) {
-    addBox(g, w * 0.34, 1.3, d * 0.34, M.ivory, 0, roofY + 0.95, 0);
-    addBox(g, w * 0.38, 0.28, d * 0.38, M.goldTrim, 0, roofY + 1.7, 0);
-  }
   if (solar) {
-    addSolarArray(g, w, d, roofY + 0.45, M, w > 24 ? 3 : 2, 1);
-  }
-  if (portico) {
-    const pz = porticoDir * (d / 2 + 1.3);
-    const pw = Math.min(9.0, w * 0.36);
-    addBox(g, pw, 0.45, 3.1, M.sandstoneDark, 0, 0.22, pz, false);
-    addBox(g, pw * 0.88, Math.min(h, 6.4), 2.3, M.ivory, 0, Math.min(h, 6.4) / 2 + 0.4, pz - porticoDir * 0.3);
-    addBox(g, pw * 0.54, 3.8, 0.35, M.glass, 0, 2.5, pz + porticoDir * 0.88, false);
-    addBox(g, pw + 0.7, 0.58, 2.8, M.goldTrim, 0, Math.min(h, 6.4) + 0.6, pz - porticoDir * 0.2);
+    addSolarArray(g, w, d, roofY + 0.36, M, w > 28 ? 3 : 2, 1);
   }
   return g;
 }
 
-function buildCourtyard(parent, w, d, floors, M, customColor, porticoDir = 1, hasAtrium = false) {
-  const wing = Math.max(6.2, Math.min(9.5, Math.min(w, d) * 0.27));
-  addBox(parent, w - wing * 1.4, 0.24, d - wing * 1.4, M.plaza, 0, 0.12, 0, false);
-  addBox(parent, w - wing * 2.1, 0.3, d - wing * 2.1, M.lawnBright, 0, 0.15, 0, false);
-
-  const basin = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 3.0, 0.55, 24), M.ivory);
-  basin.position.set(0, 0.4, 0);
+/**
+ * Traditional Uzbek Madrasa Courtyard Complex (College of Integrated Studies Girls & Boys).
+ */
+function buildMadrasa(parent, w, d, floors, M, hasDomes = true) {
+  const wing = Math.max(6.2, Math.min(9.5, Math.min(w, d) * 0.24));
+  // Inner landscaped madrasa courtyard
+  addBox(parent, w - wing * 1.4, 0.22, d - wing * 1.4, M.plaza, 0, 0.11, 0, false);
+  addBox(parent, w - wing * 2.1, 0.28, d - wing * 2.1, M.lawnBright, 0, 0.14, 0, false);
+  const basin = new THREE.Mesh(new THREE.CylinderGeometry(2.4, 2.7, 0.45, 20), M.ivory);
+  basin.position.set(0, 0.34, 0);
   parent.add(basin);
-  const water = new THREE.Mesh(new THREE.CylinderGeometry(2.1, 2.1, 0.18, 24), M.water);
-  water.position.set(0, 0.66, 0);
+  const water = new THREE.Mesh(new THREE.CylinderGeometry(1.9, 1.9, 0.15, 20), M.water);
+  water.position.set(0, 0.54, 0);
   parent.add(water);
 
-  buildStoryBlock(parent, { x: 0, z: d / 2 - wing / 2, w, d: wing, floors, solar: true, portico: porticoDir === 1, porticoDir: 1, accent: true }, M, customColor);
-  buildStoryBlock(parent, { x: 0, z: -d / 2 + wing / 2, w, d: wing, floors, solar: true, portico: porticoDir === -1, porticoDir: -1 }, M, customColor);
-  buildStoryBlock(parent, { x: -w / 2 + wing / 2, z: 0, w: wing, d: d - wing * 1.9, floors, solar: false, portico: false }, M, customColor);
-  buildStoryBlock(parent, { x: w / 2 - wing / 2, z: 0, w: wing, d: d - wing * 1.9, floors, solar: false, portico: false }, M, customColor);
+  buildStoryWing(parent, { x: 0, z: d / 2 - wing / 2, w, d: wing, floors, cornerTurrets: true }, M);
+  buildStoryWing(parent, { x: 0, z: -d / 2 + wing / 2, w, d: wing, floors, solar: true, cornerTurrets: true }, M);
+  buildStoryWing(parent, { x: -w / 2 + wing / 2, z: 0, w: wing, d: d - wing * 1.85, floors }, M);
+  buildStoryWing(parent, { x: w / 2 - wing / 2, z: 0, w: wing, d: d - wing * 1.85, floors }, M);
 
-  if (hasAtrium) {
-    const atrium = new THREE.Mesh(new THREE.CylinderGeometry(3.8, 4.6, 2.2, 8), M.glass);
-    atrium.position.set(0, floors * 3.2 + 1.5, 0);
-    parent.add(atrium);
+  const roofY = floors * 3.1 + 1.0;
+  // Monumental front Pishtaq Iwan
+  addPishtaqIwan(parent, 0, d / 2 - wing / 2 + 1.2, 0, Math.min(13, w * 0.28), floors * 3.1 + 3.6, wing + 1.8, M);
+
+  if (hasDomes) {
+    addTurquoiseDome(parent, -w * 0.28, roofY, d / 2 - wing / 2, 3.2, M);
+    addTurquoiseDome(parent, w * 0.28, roofY, d / 2 - wing / 2, 3.2, M);
   }
 }
 
-function buildMasjid(parent, w, d, M) {
-  addBox(parent, w + 10, 0.36, d + 10, M.plaza, 0, 0.18, 0, false);
-  addBox(parent, w + 11.2, 0.25, d + 11.2, M.sandstoneDark, 0, 0.08, 0, false);
-
-  for (const fx of [-16, 16]) {
-    addBox(parent, 11, 0.45, 7.2, M.ivory, fx, 0.45, d / 2 - 4, true);
-    addBox(parent, 9.6, 0.2, 5.8, M.water, fx, 0.65, d / 2 - 4, false);
-    const spout = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.52, 1.3, 12), M.goldTrim);
-    spout.position.set(fx, 1.05, d / 2 - 4);
-    parent.add(spout);
+/**
+ * Multi-Courtyard Caravanserai Complex (Thaiba Public School KG-12) with 2 courtyards & playground.
+ */
+function buildCaravanserai(parent, w, d, floors, M) {
+  const wing = 8.4;
+  // Twin inner landscaped courtyards
+  for (const cx of [-w * 0.23, w * 0.23]) {
+    addBox(parent, w * 0.36, 0.22, d - wing * 1.6, M.plaza, cx, 0.11, 0, false);
+    addBox(parent, w * 0.26, 0.28, d - wing * 2.2, M.lawnBright, cx, 0.14, 0, false);
   }
+  // Outer rectangle + central dividing gallery wing
+  buildStoryWing(parent, { x: 0, z: d / 2 - wing / 2, w, d: wing, floors, cornerTurrets: true }, M);
+  buildStoryWing(parent, { x: 0, z: -d / 2 + wing / 2, w, d: wing, floors, solar: true, cornerTurrets: true }, M);
+  buildStoryWing(parent, { x: -w / 2 + wing / 2, z: 0, w: wing, d: d - wing * 1.85, floors }, M);
+  buildStoryWing(parent, { x: 0, z: 0, w: wing, d: d - wing * 1.85, floors }, M);
+  buildStoryWing(parent, { x: w / 2 - wing / 2, z: 0, w: wing, d: d - wing * 1.85, floors, solar: true }, M);
 
-  addBox(parent, 38, 1.1, 34, M.sandstone, 0, 0.75, -3);
-  addBox(parent, 34, 10.5, 30, M.ivory, 0, 6.5, -3);
+  const roofY = floors * 3.1 + 1.0;
+  addPishtaqIwan(parent, 0, d / 2 - wing / 2 + 1.2, 0, 14.5, floors * 3.1 + 4.2, wing + 2.0, M);
+  addTurquoiseDome(parent, -w * 0.25, roofY, d / 2 - wing / 2, 3.3, M);
+  addTurquoiseDome(parent, w * 0.25, roofY, d / 2 - wing / 2, 3.3, M);
 
-  for (let i = -2; i <= 2; i++) {
-    if (i !== 0) {
-      addBox(parent, 3.6, 7.2, 0.5, M.glass, i * 6.2, 5.6, 12.1, false);
-      addBox(parent, 3.6, 7.2, 0.5, M.glass, i * 6.2, 5.6, -18.1, false);
+  // Front Early-Childhood Playground Lawn (just in front of the school)
+  addBox(parent, w * 0.85, 0.2, 12, M.lawnBright, 0, 0.1, d / 2 + 8, false);
+  for (const [px, col] of [[-12, '#e16a5e'], [-4, '#efb34c'], [4, '#3ea8b8'], [12, '#62b368']]) {
+    const shade = new THREE.Mesh(new THREE.ConeGeometry(2.0, 2.0, 6), new THREE.MeshStandardMaterial({ color: col, roughness: 0.6 }));
+    shade.position.set(px, 2.2, d / 2 + 8);
+    shade.castShadow = true;
+    parent.add(shade);
+  }
+}
+
+/**
+ * State Central Office (TISC HQ) — Grand 3-storey Uzbek Administrative Palace.
+ */
+function buildCentralHQ(parent, w, d, floors, M) {
+  buildStoryWing(parent, { x: 0, z: 0, w, d, floors, solar: false, cornerTurrets: true }, M);
+  addPishtaqIwan(parent, 0, d / 2 - 1.5, 0, 13.5, floors * 3.1 + 3.8, 5.2, M);
+  const roofY = floors * 3.1 + 1.0;
+  addBox(parent, w * 0.36, 1.4, d * 0.36, M.sandstone, 0, roofY + 0.7, 0);
+  addTurquoiseDome(parent, 0, roofY + 1.4, 0, 3.4, M);
+}
+
+/**
+ * Convention Auditorium — Octagonal/Circular Uzbek Hall crowned by iconic Ribbed Turquoise Dome.
+ */
+function buildConventionAuditorium(parent, w, d, M) {
+  addBox(parent, w + 4, 0.22, d + 4, M.plaza, 0, 0.11, 0, false);
+  const r = Math.min(w, d) * 0.42;
+
+  const plinth = new THREE.Mesh(new THREE.CylinderGeometry(r + 1.2, r + 1.8, 0.8, 16), M.sandstoneDark);
+  plinth.position.y = 0.4;
+  parent.add(plinth);
+
+  const drumBody = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 1.02, 7.6, 16), M.facade);
+  drumBody.position.y = 4.6;
+  drumBody.castShadow = true;
+  parent.add(drumBody);
+
+  const cornice = new THREE.Mesh(new THREE.CylinderGeometry(r + 0.6, r + 0.4, 1.0, 16), M.sandstone);
+  cornice.position.y = 8.9;
+  parent.add(cornice);
+
+  // Iconic Ribbed Turquoise Dome
+  addTurquoiseDome(parent, 0, 9.4, 0, r * 0.74, M, true);
+
+  // Grand Arched Pishtaq Entrance Iwan facing front-left toward visitor plaza
+  addPishtaqIwan(parent, 0, r - 0.8, 0, 11.5, 11.2, 4.6, M);
+}
+
+/**
+ * The Grand Masjid — Traditional Uzbekistan Congregational Mosque with Pishtaq Iwan,
+ * Ribbed Turquoise Main Dome + Flanking Domes, 4 Soaring Minarets, and Ablution Courtyard.
+ */
+function buildGrandMasjid(parent, w, d, M) {
+  addBox(parent, w + 6, 0.3, d + 6, M.plaza, 0, 0.15, 0, false);
+
+  // South/West Open Ablution Courtyard with reflection fountain
+  addBox(parent, 12, 0.45, 8.5, M.ivory, 0, 0.38, d * 0.3, true);
+  addBox(parent, 10.4, 0.2, 7.0, M.water, 0, 0.56, d * 0.3, false);
+
+  // Main Prayer Hall Block (North half of plaza)
+  addBox(parent, 38, 1.0, 28, M.sandstoneDark, 0, 0.65, -8);
+  addBox(parent, 35, 10.2, 25, M.facade, 0, 6.2, -8);
+  addBox(parent, 36.6, 0.9, 26.6, M.sandstone, 0, 11.6, -8);
+
+  // Cloister Arcades framing the open courtyard on West & East sides
+  addBox(parent, 4.2, 5.4, 24, M.facade, -16.5, 3.0, 14);
+  addBox(parent, 4.2, 5.4, 24, M.facade, 16.5, 3.0, 14);
+
+  // Ornate Monumental Iwan Entry facing the open courtyard
+  addPishtaqIwan(parent, 0, 5.0, 0, 14.5, 16.5, 5.2, M);
+
+  // Grand Central Ribbed Turquoise Dome + Twin Flanking Domes
+  addTurquoiseDome(parent, 0, 12.1, -9, 7.8, M, true);
+  addTurquoiseDome(parent, -11.5, 12.1, -9, 3.1, M, true);
+  addTurquoiseDome(parent, 11.5, 12.1, -9, 3.1, M, true);
+
+  // 4 Soaring Brick & Turquoise-Banded Minarets
+  for (const [mx, mz] of [[-19.5, -21], [19.5, -21], [-19.5, 25], [19.5, 25]]) {
+    addBox(parent, 3.6, 3.8, 3.6, M.sandstoneDark, mx, 1.9, mz);
+    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.55, 19, 12), M.sandstone);
+    shaft.position.set(mx, 13.2, mz);
+    shaft.castShadow = true;
+    parent.add(shaft);
+    // Decorative turquoise mosaic rings
+    for (const ry of [9.5, 15.5, 21.0]) {
+      const band = new THREE.Mesh(new THREE.CylinderGeometry(1.38, 1.42, 1.2, 12), M.mosaic);
+      band.position.set(mx, ry, mz);
+      parent.add(band);
     }
-    addBox(parent, 0.5, 7.2, 3.6, M.glass, -17.1, 5.6, -3 + i * 5.2, false);
-    addBox(parent, 0.5, 7.2, 3.6, M.glass, 17.1, 5.6, -3 + i * 5.2, false);
-  }
-
-  addBox(parent, 11.5, 13.8, 3.4, M.sandstone, 0, 7.5, 12.8);
-  addBox(parent, 7.4, 9.8, 0.9, M.glass, 0, 5.9, 14.3, false);
-  addBox(parent, 12.2, 0.8, 3.8, M.goldTrim, 0, 14.6, 12.8);
-
-  addBox(parent, 36.2, 1.0, 32.2, M.sandstone, 0, 12.1, -3);
-  addBox(parent, 36.4, 0.6, 32.4, M.goldTrim, 0, 12.9, -3);
-
-  const drum = new THREE.Mesh(new THREE.CylinderGeometry(8.6, 9.2, 3.8, 16), M.ivory);
-  drum.position.set(0, 14.5, -3);
-  drum.castShadow = true;
-  parent.add(drum);
-
-  const mainDome = new THREE.Mesh(new THREE.SphereGeometry(8.4, 36, 22, 0, Math.PI * 2, 0, Math.PI / 2), M.gold);
-  mainDome.position.set(0, 16.2, -3);
-  mainDome.scale.set(1, 1.18, 1);
-  mainDome.castShadow = true;
-  parent.add(mainDome);
-
-  const finial = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.35, 3.8, 10), M.goldTrim);
-  finial.position.set(0, 27.2, -3);
-  parent.add(finial);
-  const crescent = new THREE.Mesh(new THREE.TorusGeometry(0.75, 0.14, 8, 18, Math.PI * 1.45), M.goldTrim);
-  crescent.position.set(0, 29.4, -3);
-  crescent.rotation.z = Math.PI * 0.28;
-  parent.add(crescent);
-
-  for (const [dx, dz] of [[-11, -13], [11, -13], [-11, 7], [11, 7]]) {
-    const sDrum = new THREE.Mesh(new THREE.CylinderGeometry(2.4, 2.6, 1.4, 12), M.ivory);
-    sDrum.position.set(dx, 13.2, dz);
-    parent.add(sDrum);
-    const sDome = new THREE.Mesh(new THREE.SphereGeometry(2.4, 20, 14, 0, Math.PI * 2, 0, Math.PI / 2), M.gold);
-    sDome.position.set(dx, 13.9, dz);
-    sDome.scale.y = 1.15;
-    parent.add(sDome);
-  }
-
-  for (const [mx, mz] of [[-18.5, -19.5], [18.5, -19.5], [-18.5, 13.5], [18.5, 13.5]]) {
-    addBox(parent, 3.8, 4.5, 3.8, M.sandstone, mx, 2.25, mz);
-    const shaft1 = new THREE.Mesh(new THREE.CylinderGeometry(1.35, 1.6, 14, 12), M.ivory);
-    shaft1.position.set(mx, 11.5, mz);
-    shaft1.castShadow = true;
-    parent.add(shaft1);
-    const bal1 = new THREE.Mesh(new THREE.CylinderGeometry(2.1, 1.5, 1.0, 12), M.sandstoneDark);
-    bal1.position.set(mx, 18.8, mz);
-    parent.add(bal1);
-    const shaft2 = new THREE.Mesh(new THREE.CylinderGeometry(1.05, 1.25, 7.5, 12), M.ivory);
-    shaft2.position.set(mx, 22.8, mz);
-    parent.add(shaft2);
-    const bal2 = new THREE.Mesh(new THREE.CylinderGeometry(1.65, 1.15, 0.8, 12), M.goldTrim);
-    bal2.position.set(mx, 26.8, mz);
-    parent.add(bal2);
-    const lantern = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.85, 2.4, 8), M.glass);
-    lantern.position.set(mx, 28.4, mz);
+    const lantern = new THREE.Mesh(new THREE.CylinderGeometry(1.45, 1.2, 2.6, 10), M.ivory);
+    lantern.position.set(mx, 23.8, mz);
     parent.add(lantern);
-    const spire = new THREE.Mesh(new THREE.ConeGeometry(1.15, 3.8, 12), M.gold);
-    spire.position.set(mx, 31.4, mz);
-    parent.add(spire);
+    addTurquoiseDome(parent, mx, 25.1, mz, 1.45, M, false);
   }
 }
 
-function buildStadium(parent, w, d, M, sportsMode = 'sports') {
-  addBox(parent, w + 4, 0.2, d + 4, M.plaza, 0, 0.1, 0, false);
+/**
+ * Dual-Wing Hostel & Dining Residential Complex (Girls' & Boys' Hostels).
+ */
+function buildHostelCluster(parent, w, d, floors, M) {
+  addBox(parent, w + 4, 0.2, d + 4, M.lawnBright, 0, 0.1, 0, false);
+  // North & South parallel residential wings with central landscaped courtyard + dining wing
+  const wingD = d * 0.28;
+  buildStoryWing(parent, { x: 0, z: -d * 0.32, w, d: wingD, floors, solar: true, cornerTurrets: true }, M);
+  buildStoryWing(parent, { x: 0, z: d * 0.04, w, d: wingD, floors, cornerTurrets: true }, M);
+  // Dining & Warden Pavilion on south end
+  buildStoryWing(parent, { x: 0, z: d * 0.36, w: w * 0.85, d: d * 0.2, floors: 2 }, M);
+  addPishtaqIwan(parent, 0, d * 0.04 + wingD / 2 + 0.8, 0, 8.5, floors * 3.1 + 1.8, 2.6, M);
+}
 
+function buildQuranPavilion(parent, w, d, floors, M) {
+  const wing = 6.8;
+  addBox(parent, w - wing * 1.4, 0.2, d - wing * 1.4, M.plaza, 0, 0.1, 0, false);
+  addBox(parent, w - wing * 2.0, 0.26, d - wing * 2.0, M.lawnBright, 0, 0.13, 0, false);
+  buildStoryWing(parent, { x: 0, z: d / 2 - wing / 2, w, d: wing, floors, cornerTurrets: true }, M);
+  buildStoryWing(parent, { x: 0, z: -d / 2 + wing / 2, w, d: wing, floors }, M);
+  buildStoryWing(parent, { x: -w / 2 + wing / 2, z: 0, w: wing, d: d - wing * 1.85, floors }, M);
+  buildStoryWing(parent, { x: w / 2 - wing / 2, z: 0, w: wing, d: d - wing * 1.85, floors }, M);
+
+  const roofY = floors * 3.1 + 1.0;
+  addPishtaqIwan(parent, 0, d / 2 - wing / 2 + 1.0, 0, 10, floors * 3.1 + 2.5, wing + 1.4, M);
+  addTurquoiseDome(parent, 0, roofY, -d / 2 + wing / 2, 2.8, M);
+}
+
+function buildUtilitiesAndKitchen(parent, w, d, M) {
+  addBox(parent, w + 4, 0.22, d + 4, M.plaza, 0, 0.11, 0, false);
+  buildStoryWing(parent, { x: 0, z: -4, w: w * 0.78, d: d * 0.56, floors: 2, solar: true }, M);
+  // Rainwater Harvesting Pond & Landscaped Edge just south of kitchen
+  addBox(parent, w * 0.62, 0.35, 12, M.sandstoneDark, 0, 0.18, d * 0.48, false);
+  addBox(parent, w * 0.56, 0.2, 10, M.water, 0, 0.32, d * 0.48, false);
+}
+
+function buildStadium(parent, w, d, M) {
+  addBox(parent, w + 4, 0.2, d + 4, M.plaza, 0, 0.1, 0, false);
   const makeOval = (straightHalf, outerR, innerR = 0) => {
     const s = new THREE.Shape();
     s.absarc(-straightHalf, 0, outerR, Math.PI / 2, Math.PI * 1.5, false);
@@ -325,171 +399,45 @@ function buildStadium(parent, w, d, M, sportsMode = 'sports') {
     return new THREE.ShapeGeometry(s, 36);
   };
 
-  const track = new THREE.Mesh(makeOval(20, 19.5, 14.0), M.track);
+  const track = new THREE.Mesh(makeOval(17, 19.5, 14.0), M.track);
   track.rotation.x = -Math.PI / 2;
-  track.position.set(0, 0.24, 1);
+  track.position.y = 0.24;
   track.receiveShadow = true;
   parent.add(track);
 
-  const infield = new THREE.Mesh(makeOval(20, 14.0), M.lawnBright);
+  const infield = new THREE.Mesh(makeOval(17, 14.0), M.lawnBright);
   infield.rotation.x = -Math.PI / 2;
-  infield.position.set(0, 0.23, 1);
+  infield.position.y = 0.23;
   parent.add(infield);
 
-  const pitch = new THREE.Mesh(new THREE.PlaneGeometry(42, 22), M.pitch);
+  const pitch = new THREE.Mesh(new THREE.PlaneGeometry(38, 22), M.pitch);
   pitch.rotation.x = -Math.PI / 2;
-  pitch.position.set(0, 0.27, 1);
+  pitch.position.y = 0.27;
   pitch.receiveShadow = true;
   parent.add(pitch);
 
-  if (sportsMode === 'event') {
-    addBox(parent, 18, 1.4, 10, M.ivory, 0, 0.9, -6);
-    addBox(parent, 16, 0.4, 8, M.goldTrim, 0, 1.8, -6);
-    for (const sx of [-12, 0, 12]) {
-      for (const sz of [3, 9]) addBox(parent, 8, 0.6, 4.2, M.sandstone, sx, 0.5, sz);
-    }
-  } else {
-    for (const gx of [-19.5, 19.5]) {
-      addBox(parent, 0.2, 2.2, 0.2, M.steel, gx, 1.3, -1.8, true);
-      addBox(parent, 0.2, 2.2, 0.2, M.steel, gx, 1.3, 3.8, true);
-      addBox(parent, 0.2, 0.2, 5.8, M.steel, gx, 2.4, 1.0, true);
-    }
-  }
-
-  const stand = new THREE.Group();
-  stand.position.set(0, 0, -21);
-  parent.add(stand);
-  for (let t = 0; t < 4; t++) {
-    addBox(stand, 50, 1.0, 2.1, t % 2 === 0 ? M.sandstone : M.ivory, 0, 0.5 + t * 0.85, -t * 1.6);
-  }
-  const canopyGeom = new THREE.PlaneGeometry(54, 12, 28, 6);
-  const pos = canopyGeom.attributes.position;
-  for (let i = 0; i < pos.count; i++) {
-    const vx = pos.getX(i);
-    const vy = pos.getY(i);
-    pos.setZ(i, Math.abs(Math.sin((vx / 54) * Math.PI * 5)) * 2.2 + (1 - Math.abs(vy / 6)) * 1.2);
-  }
-  canopyGeom.computeVertexNormals();
-  const canopy = new THREE.Mesh(canopyGeom, M.canopy);
-  canopy.rotation.x = -Math.PI / 2 + 0.14;
-  canopy.position.set(0, 7.2, -3.5);
-  canopy.castShadow = true;
-  stand.add(canopy);
-
-  const vip = new THREE.Group();
-  vip.position.set(0, 0, 23);
-  parent.add(vip);
-  addBox(vip, 20, 0.9, 6.5, M.ivory, 0, 0.45, 0);
-  const vipCanopy = new THREE.Mesh(new THREE.ConeGeometry(8.5, 3.2, 4), M.canopy);
-  vipCanopy.rotation.y = Math.PI / 4;
-  vipCanopy.scale.set(1.5, 1, 0.65);
-  vipCanopy.position.set(0, 4.8, 0);
-  vip.add(vipCanopy);
-
-  for (const [lx, lz] of [[-35, -18], [35, -18], [-35, 20], [35, 20]]) {
-    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.4, 18, 8), M.steel);
-    pole.position.set(lx, 9, lz);
-    pole.castShadow = true;
-    parent.add(pole);
-    addBox(parent, 3.2, 1.3, 0.7, M.lampGlow, lx, 18.2, lz, false);
+  for (const gx of [-17.5, 17.5]) {
+    addBox(parent, 0.2, 2.2, 0.2, M.steel, gx, 1.3, -2.5, true);
+    addBox(parent, 0.2, 2.2, 0.2, M.steel, gx, 1.3, 2.5, true);
+    addBox(parent, 0.2, 0.2, 5.2, M.steel, gx, 2.4, 0, true);
   }
 }
 
 function buildCourts(parent, w, d, M) {
   addBox(parent, w + 2, 0.2, d + 2, M.plaza, 0, 0.1, 0, false);
-  const count = d > 36 ? 2 : 1;
-  const cw = Math.min(20, w * 0.84);
-  const cd = count === 2 ? d * 0.42 : d * 0.82;
-  for (let i = 0; i < count; i++) {
-    const cz = count === 2 ? (i === 0 ? -d * 0.24 : d * 0.24) : 0;
+  const cw = w * 0.44;
+  const cd = d * 0.84;
+  for (const cx of [-w * 0.24, w * 0.24]) {
     const court = new THREE.Mesh(new THREE.PlaneGeometry(cw, cd), M.court);
     court.rotation.x = -Math.PI / 2;
-    court.position.set(0, 0.25, cz);
+    court.position.set(cx, 0.25, 0);
     court.receiveShadow = true;
     parent.add(court);
-    addBox(parent, cw * 0.75, 0.95, 0.14, M.roadLine, 0, 0.72, cz, false);
+    addBox(parent, cw * 0.78, 0.95, 0.14, M.roadLine, cx, 0.72, 0, false);
   }
 }
 
-function buildRotunda(parent, w, d, M) {
-  addBox(parent, w + 4, 0.22, d + 4, M.plaza, 0, 0.11, 0, false);
-  const r = Math.min(w, d) * 0.38;
-  const rotZ = d * 0.16;
-
-  const plinth = new THREE.Mesh(new THREE.CylinderGeometry(r + 1.2, r + 1.8, 0.8, 36), M.sandstoneDark);
-  plinth.position.set(0, 0.4, rotZ);
-  parent.add(plinth);
-  const drum = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 5.8, 36), M.glass);
-  drum.position.set(0, 3.5, rotZ);
-  drum.castShadow = true;
-  parent.add(drum);
-  for (let i = 0; i < 14; i++) {
-    const a = (i / 14) * Math.PI * 2;
-    addBox(parent, 0.75, 6.4, 0.75, M.sandstone, Math.cos(a) * (r + 0.25), 3.7, rotZ + Math.sin(a) * (r + 0.25));
-  }
-  const roof = new THREE.Mesh(new THREE.CylinderGeometry(r + 1.1, r + 1.1, 1.0, 36), M.ivory);
-  roof.position.set(0, 6.9, rotZ);
-  parent.add(roof);
-  const dome = new THREE.Mesh(new THREE.SphereGeometry(r * 0.75, 26, 12, 0, Math.PI * 2, 0, Math.PI * 0.35), M.roof);
-  dome.position.set(0, 6.8, rotZ);
-  parent.add(dome);
-
-  buildStoryBlock(parent, { x: 0, z: -d * 0.28, w: w * 0.88, d: d * 0.36, floors: 2, solar: true, portico: false, accent: true }, M);
-}
-
-function buildAuditorium(parent, w, d, M) {
-  addBox(parent, w + 4, 0.22, d + 4, M.plaza, 0, 0.11, 0, false);
-  const rx = w * 0.44;
-  const plinth = new THREE.Mesh(new THREE.CylinderGeometry(rx, rx + 0.8, 0.8, 36), M.sandstoneDark);
-  plinth.scale.set(1, 1, d / w);
-  plinth.position.set(0, 0.4, 0);
-  parent.add(plinth);
-
-  const shell = new THREE.Mesh(new THREE.CylinderGeometry(rx * 0.94, rx * 0.96, 6.8, 36), M.ivory);
-  shell.scale.set(1, 1, d / w);
-  shell.position.set(0, 4.2, 0);
-  shell.castShadow = true;
-  parent.add(shell);
-
-  const glassFoyer = new THREE.Mesh(new THREE.CylinderGeometry(rx * 0.96, rx * 0.96, 4.4, 36, 1, false, -0.7, 1.4), M.glass);
-  glassFoyer.scale.set(1, 1, d / w);
-  glassFoyer.position.set(0, 2.8, 0.15);
-  parent.add(glassFoyer);
-
-  const roof = new THREE.Mesh(new THREE.SphereGeometry(rx * 0.94, 32, 16, 0, Math.PI * 2, 0, Math.PI * 0.32), M.sandstone);
-  roof.scale.set(1, 0.65, d / w);
-  roof.position.set(0, 7.2, 0);
-  roof.castShadow = true;
-  parent.add(roof);
-}
-
-function buildQuranAcademy(parent, w, d, floors, M, customColor, porticoDir = 1) {
-  buildStoryBlock(parent, { x: 0, z: 0, w, d, floors, solar: false, portico: true, porticoDir }, M, customColor);
-  const y = floors * 3.2 + 0.8;
-  const drum = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 3.6, 1.6, 12), M.ivory);
-  drum.position.set(0, y + 0.8, 0);
-  parent.add(drum);
-  const dome = new THREE.Mesh(new THREE.SphereGeometry(3.2, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2), M.gold);
-  dome.position.set(0, y + 1.6, 0);
-  dome.scale.y = 1.15;
-  parent.add(dome);
-}
-
-function buildUtilities(parent, w, d, M) {
-  addBox(parent, w, 0.25, d, M.plaza, 0, 0.12, 0, false);
-  buildStoryBlock(parent, { x: -w * 0.24, z: 0, w: w * 0.42, d: d * 0.72, floors: 1, solar: true, portico: false }, M);
-  for (const tz of [-d * 0.2, d * 0.2]) {
-    const tank = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.6, 4.2, 18), M.ivory);
-    tank.position.set(w * 0.24, 2.2, tz);
-    tank.castShadow = true;
-    parent.add(tank);
-    const cap = new THREE.Mesh(new THREE.CylinderGeometry(2.7, 2.7, 0.35, 18), M.steel);
-    cap.position.set(w * 0.24, 4.4, tz);
-    parent.add(cap);
-  }
-}
-
-export function buildBuildingEntity(parent, b, M, sportsMode = 'sports', hideExterior = false) {
+export function buildBuildingEntity(parent, b, M) {
   const group = new THREE.Group();
   group.position.set(Number(b.x) || 0, 0, Number(b.z) || 0);
   group.rotation.y = ((Number(b.rotDeg) || 0) * Math.PI) / 180;
@@ -499,64 +447,53 @@ export function buildBuildingEntity(parent, b, M, sportsMode = 'sports', hideExt
   const w = Math.max(8, Number(b.w) || 24);
   const d = Math.max(8, Number(b.d) || 18);
   const floors = Math.max(1, Number(b.floors) || 2);
-  const isGirls = b.campus === 'girls_campus';
-  const porticoDir = isGirls ? -1 : 1;
 
-  if (!hideExterior) {
-    switch (b.archType) {
-      case 'masjid':
-        buildMasjid(group, w, d, M);
-        break;
-      case 'stadium':
-        buildStadium(group, w, d, M, sportsMode);
-        break;
-      case 'courts':
-        buildCourts(group, w, d, M);
-        break;
-      case 'pitch': {
-        addBox(group, w + 2, 0.2, d + 2, M.lawnBright, 0, 0.1, 0, false);
-        const pitch = new THREE.Mesh(new THREE.PlaneGeometry(w * 0.88, d * 0.84), M.pitch);
-        pitch.rotation.x = -Math.PI / 2;
-        pitch.position.y = 0.24;
-        pitch.receiveShadow = true;
-        group.add(pitch);
-        break;
-      }
-      case 'rotunda':
-        buildRotunda(group, w, d, M);
-        break;
-      case 'auditorium':
-        buildAuditorium(group, w, d, M);
-        break;
-      case 'courtyard':
-        buildCourtyard(group, w, d, floors, M, b.color, porticoDir, false);
-        break;
-      case 'science':
-        buildCourtyard(group, w, d, floors, M, b.color, porticoDir, true);
-        break;
-      case 'quran':
-        buildQuranAcademy(group, w, d, floors, M, b.color, porticoDir);
-        break;
-      case 'apartment':
-        buildStoryBlock(group, { x: 0, z: 0, w, d, floors, solar: true, portico: true, porticoDir, balconies: true, accent: true }, M, b.color);
-        break;
-      case 'utilities':
-        buildUtilities(group, w, d, M);
-        break;
-      case 'dining':
-      case 'pavilion':
-        buildStoryBlock(group, { x: 0, z: 0, w, d, floors, solar: true, portico: true, porticoDir, accent: true }, M, b.color);
-        break;
-      default:
-        buildStoryBlock(group, { x: 0, z: 0, w, d, floors, solar: true, portico: true, porticoDir, balconies: floors >= 3 }, M, b.color);
-        break;
+  switch (b.archType) {
+    case 'masjid':
+      buildGrandMasjid(group, w, d, M);
+      break;
+    case 'madrasa':
+      buildMadrasa(group, w, d, floors, M, true);
+      break;
+    case 'caravanserai':
+      buildCaravanserai(group, w, d, floors, M);
+      break;
+    case 'hq':
+      buildCentralHQ(group, w, d, floors, M);
+      break;
+    case 'auditorium':
+      buildConventionAuditorium(group, w, d, M);
+      break;
+    case 'hostelCluster':
+      buildHostelCluster(group, w, d, floors, M);
+      break;
+    case 'quran':
+      buildQuranPavilion(group, w, d, floors, M);
+      break;
+    case 'utilities':
+      buildUtilitiesAndKitchen(group, w, d, M);
+      break;
+    case 'stadium':
+      buildStadium(group, w, d, M);
+      break;
+    case 'courts':
+      buildCourts(group, w, d, M);
+      break;
+    case 'pitch': {
+      addBox(group, w + 2, 0.2, d + 2, M.lawnBright, 0, 0.1, 0, false);
+      const pitch = new THREE.Mesh(new THREE.PlaneGeometry(w * 0.88, d * 0.84), M.pitch);
+      pitch.rotation.x = -Math.PI / 2;
+      pitch.position.y = 0.24;
+      pitch.receiveShadow = true;
+      group.add(pitch);
+      break;
     }
-  } else {
-    // Low plinth footprint under cutaway floor
-    addBox(group, w + 1.4, 0.55, d + 1.4, M.sandstoneDark, 0, 0.27, 0);
+    default:
+      buildStoryWing(group, { x: 0, z: 0, w, d, floors, cornerTurrets: true }, M);
+      break;
   }
 
-  const hitH = b.archType === 'masjid' ? 30 : floors * 3.4 + 3;
+  const hitH = b.archType === 'masjid' ? 28 : floors * 3.4 + 4;
   const hit = new THREE.Mesh(
     new THREE.BoxGeometry(w + 1, hitH, d + 1),
     new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
@@ -568,28 +505,27 @@ export function buildBuildingEntity(parent, b, M, sportsMode = 'sports', hideExt
   return { group, hit };
 }
 
-function buildGatehouse(parent, x, z, rotY, signMat, M) {
+function buildGatehouse(parent, x, z, M, wide = true) {
   const gate = new THREE.Group();
   gate.position.set(x, 0, z);
-  gate.rotation.y = rotY;
   parent.add(gate);
 
-  for (const gx of [-15, 15]) {
-    addBox(gate, 6.4, 9.0, 4.8, M.sandstone, gx, 4.5, 0);
-    addBox(gate, 7.0, 0.7, 5.4, M.goldTrim, gx, 9.2, 0);
-    const dome = new THREE.Mesh(new THREE.SphereGeometry(2.3, 18, 12, 0, Math.PI * 2, 0, Math.PI / 2), M.gold);
-    dome.position.set(gx, 9.5, 0);
-    gate.add(dome);
+  const span = wide ? 13 : 9;
+  for (const gx of [-span, span]) {
+    addBox(gate, 5.2, 8.6, 4.4, M.sandstone, gx, 4.3, 0);
+    addBox(gate, 5.8, 0.65, 5.0, M.sandstoneDark, gx, 8.8, 0);
+    addTurquoiseDome(gate, gx, 9.1, 0, 1.9, M, false);
   }
-  addBox(gate, 26, 3.8, 3.2, M.ivory, 0, 9.4, 0);
-  addBox(gate, 27.2, 0.7, 3.8, M.sandstoneDark, 0, 11.5, 0);
-  addBox(gate, 17, 3.8, 0.5, signMat, 0, 9.4, 1.75, false);
-  for (const ix of [-8.5, 8.5]) addBox(gate, 1.2, 5.2, 1.2, M.iron, ix, 2.6, -0.4);
-  addBox(gate, 4.4, 4.0, 0.3, M.iron, -6.2, 2.2, -1.8);
-  addBox(gate, 4.4, 4.0, 0.3, M.iron, 6.2, 2.2, -1.8);
+  addBox(gate, span * 2, 3.6, 3.0, M.sandstone, 0, 9.2, 0);
+  addBox(gate, span * 1.4, 3.2, 0.5, M.gateSign, 0, 9.2, 1.65, false);
+  addBox(gate, 3.8, 3.8, 0.3, M.iron, -span * 0.42, 2.0, -1.2);
+  addBox(gate, 3.8, 3.8, 0.3, M.iron, span * 0.42, 2.0, -1.2);
 }
 
-export function buildCampusBoundariesAndGates(parent, showPrivacyWall, M) {
+/**
+ * 20-Acre Perimeter Wall, Girls' High-Privacy Enclave Wall (Left 30%), Boys' Boundary, and Gates.
+ */
+export function buildPerimeterAndGates(parent, showPrivacyWall, M) {
   const g = new THREE.Group();
   parent.add(g);
 
@@ -598,133 +534,85 @@ export function buildCampusBoundariesAndGates(parent, showPrivacyWall, M) {
     addBox(g, w + 0.35, 0.38, d + 0.35, M.sandstoneDark, x, h + 0.19, z);
   };
 
-  // Main Campus (20 Acres)
-  const mh = 3.5;
-  wallSeg(126.3, mh, 1.4, -79.15, -20);
-  wallSeg(126.3, mh, 1.4, 79.15, -20);
-  wallSeg(128, mh, 1.4, -78, -304.6);
-  wallSeg(128, mh, 1.4, 78, -304.6);
-  wallSeg(1.4, mh, 284.6, -142.3, -162.3);
-  wallSeg(1.4, mh, 284.6, 142.3, -162.3);
+  // Outer 20-Acre Square Boundary (X in [-142.3, 142.3], Z in [-142.3, 142.3])
+  const h = 3.5;
+  wallSeg(284.6, h, 1.4, 0, -142.3);
+  wallSeg(1.4, h, 284.6, -142.3, 0);
+  wallSeg(1.4, h, 284.6, 142.3, 0);
 
-  for (const [cx, cz] of [[-142.3, -20], [142.3, -20], [-142.3, -304.6], [142.3, -304.6]]) {
+  // Front South Wall along Highway (Z = 142.3) with 3 gates: Girls (-102), Main (-12), Boys (+92)
+  wallSeg(30, h, 1.4, -127.3, 142.3);
+  wallSeg(66, h, 1.4, -57, 142.3);
+  wallSeg(80, h, 1.4, 41, 142.3);
+  wallSeg(38, h, 1.4, 123.3, 142.3);
+
+  for (const [cx, cz] of [[-142.3, -142.3], [142.3, -142.3], [-142.3, 142.3], [142.3, 142.3]]) {
     addBox(g, 3.6, 6.8, 3.6, M.sandstone, cx, 3.4, cz);
-    const cap = new THREE.Mesh(new THREE.SphereGeometry(1.6, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), M.goldTrim);
-    cap.position.set(cx, 6.8, cz);
-    g.add(cap);
-  }
-  buildGatehouse(g, 0, -20, 0, M.mainSign, M);
-  buildGatehouse(g, 0, -304.6, Math.PI, M.mainSign, M);
-
-  // Medium-height Academic Precinct Wall (full perimeter with south entrance gate piers)
-  const medH = 2.4;
-  wallSeg(122, medH, 0.9, -75, -106);
-  wallSeg(0.9, medH, 74, -14, -69);
-  wallSeg(0.9, medH, 74, -136, -69);
-  wallSeg(44, medH, 0.9, -114, -32);
-  wallSeg(42, medH, 0.9, -35, -32);
-  for (const px of [-92, -56]) {
-    addBox(g, 2.0, 3.6, 2.0, M.sandstone, px, 1.8, -32);
+    addTurquoiseDome(g, cx, 6.8, cz, 1.6, M, false);
   }
 
-  // Girls' Campus (5 Acres)
-  const gh = showPrivacyWall ? 5.6 : 3.2;
-  wallSeg(72, gh, 1.5, -52, 20);
-  wallSeg(72, gh, 1.5, 52, 20);
-  wallSeg(176, gh, 1.5, 0, 135);
-  wallSeg(1.5, gh, 115, -88, 77.5);
-  wallSeg(1.5, gh, 115, 88, 77.5);
+  // Main Gatehouse (General Campus Buffer Zone), Girls' Gatehouse, and Boys' Security Gate
+  buildGatehouse(g, -12, 142.3, M, true);
+  buildGatehouse(g, -102, 142.3, M, false);
+  buildGatehouse(g, 92, 142.3, M, false);
 
-  for (const [cx, cz] of [[-88, 20], [88, 20], [-88, 135], [88, 135]]) {
-    addBox(g, 3.6, gh + 2.2, 3.6, M.sandstone, cx, (gh + 2.2) / 2, cz);
-    const cap = new THREE.Mesh(new THREE.SphereGeometry(1.6, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), M.goldTrim);
-    cap.position.set(cx, gh + 2.2, cz);
-    g.add(cap);
+  // Girls' Campus High-Priority Internal Privacy Wall (separating Left 30% at X = -54)
+  if (showPrivacyWall) {
+    const ph = 5.4;
+    wallSeg(1.4, ph, 284.6, -54, 0);
+    for (let z = -120; z <= 120; z += 48) {
+      addBox(g, 2.8, ph + 1.4, 2.8, M.sandstone, -54, (ph + 1.4) / 2, z);
+    }
   }
-  buildGatehouse(g, 0, 20, Math.PI, M.girlsSign, M);
 }
 
-export function buildRoadsAndBoulevard(parent, M) {
+/**
+ * Front Highway, Monumental Drop-Off Roundabout, Visitor Parking, and Internal Service Roads.
+ */
+export function buildRoadsAndSite(parent, M) {
   const g = new THREE.Group();
   parent.add(g);
 
-  addBox(g, 560, 0.24, 24, M.asphalt, 0, 0.12, 0, false);
-  addBox(g, 560, 0.28, 5, M.sidewalk, 0, 0.14, -15, false);
-  addBox(g, 560, 0.28, 5, M.sidewalk, 0, 0.14, 15, false);
-  addBox(g, 240, 0.4, 2.6, M.lawnBright, -142, 0.2, 0, false);
-  addBox(g, 240, 0.4, 2.6, M.lawnBright, 142, 0.2, 0, false);
+  // Front South-West Highway (Z = 158)
+  addBox(g, 560, 0.24, 22, M.asphalt, 0, 0.12, 158, false);
+  addBox(g, 560, 0.28, 4.5, M.sidewalk, 0, 0.14, 145, false);
+  addBox(g, 560, 0.36, 2.2, M.lawnBright, 0, 0.18, 158, false);
+  for (let x = -220; x <= 220; x += 12) {
+    addBox(g, 5, 0.04, 0.22, M.roadLine, x, 0.25, 153, false);
+    addBox(g, 5, 0.04, 0.22, M.roadLine, x, 0.25, 163, false);
+  }
 
-  const rAsphalt = new THREE.Mesh(new THREE.CylinderGeometry(18, 18, 0.26, 40), M.asphalt);
-  rAsphalt.position.set(0, 0.13, 0);
+  // Main Gate Arrival Boulevard -> Drop-Off Roundabout (x = -12, z = 114)
+  addBox(g, 14, 0.22, 46, M.asphalt, -12, 0.11, 128, false);
+  const rAsphalt = new THREE.Mesh(new THREE.CylinderGeometry(14, 14, 0.24, 36), M.asphalt);
+  rAsphalt.position.set(-12, 0.12, 114);
   g.add(rAsphalt);
-  const rCurb = new THREE.Mesh(new THREE.CylinderGeometry(7.2, 7.6, 0.52, 32), M.ivory);
-  rCurb.position.set(0, 0.26, 0);
-  g.add(rCurb);
-  const rLawn = new THREE.Mesh(new THREE.CylinderGeometry(6.2, 6.2, 0.62, 32), M.lawnBright);
-  rLawn.position.set(0, 0.31, 0);
-  g.add(rLawn);
-  const rSpire = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.9, 2.2, 16), M.goldTrim);
-  rSpire.position.set(0, 1.2, 0);
-  g.add(rSpire);
+  const rGarden = new THREE.Mesh(new THREE.CylinderGeometry(5.5, 5.8, 0.55, 28), M.lawnBright);
+  rGarden.position.set(-12, 0.28, 114);
+  g.add(rGarden);
+  const rFountain = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 3.2, 0.2, 24), M.water);
+  rFountain.position.set(-12, 0.55, 114);
+  g.add(rFountain);
 
-  for (const cx of [-21, 21]) {
-    for (let z = -9; z <= 9; z += 2.2) addBox(g, 3.6, 0.04, 1.0, M.roadLine, cx, 0.25, z, false);
+  // Visitor Parking Plaza (South of Public School & Central HQ)
+  addBox(g, 82, 0.2, 20, M.asphalt, 18, 0.1, 124, false);
+  for (let px = -12; px <= 54; px += 5) {
+    addBox(g, 0.18, 0.04, 4.2, M.roadLine, px, 0.22, 120, false);
   }
 
-  addBox(g, 15, 0.22, 286, M.asphalt, 0, 0.11, -162, false);
-  addBox(g, 2.2, 0.38, 74, M.lawnBright, 0, 0.19, -66, false);
-  addBox(g, 2.2, 0.38, 74, M.lawnBright, 0, 0.19, -158, false);
-  addBox(g, 2.2, 0.38, 76, M.lawnBright, 0, 0.19, -252, false);
-  addBox(g, 278, 0.22, 10, M.asphalt, 0, 0.11, -114, false);
-  addBox(g, 278, 0.22, 9, M.asphalt, 0, 0.11, -196, false);
+  // Central Internal Circulation & Service Road linking Kitchen to Boys' & Girls' Zones
+  addBox(g, 8, 0.2, 210, M.asphalt, 38, 0.1, -18, false); // North-South Spine east of Sports Ground
+  addBox(g, 185, 0.2, 7.5, M.asphalt, 24, 0.1, -124, false); // Rear Service Corridor
+  addBox(g, 100, 0.2, 7.5, M.asphalt, -4, 0.1, 20, false); // Mid Cross Avenue
 
-  const mrOuter = new THREE.Mesh(new THREE.CylinderGeometry(14, 14, 0.26, 40), M.asphalt);
-  mrOuter.position.set(0, 0.13, -114);
-  g.add(mrOuter);
-  const mrGarden = new THREE.Mesh(new THREE.CylinderGeometry(5.5, 5.8, 0.56, 32), M.lawnBright);
-  mrGarden.position.set(0, 0.28, -114);
-  g.add(mrGarden);
+  // Girls' Private Access Lane (inside far-left enclave)
+  addBox(g, 7.5, 0.2, 230, M.asphalt, -66, 0.1, 12, false);
+  addBox(g, 38, 0.2, 7.5, M.asphalt, -84, 0.1, 128, false);
 
-  addBox(g, 5.5, 0.18, 76, M.asphalt, 87, 0.09, -154, false);
-  addBox(g, 5.5, 0.18, 76, M.asphalt, 87, 0.09, -68, false);
-  addBox(g, 126, 0.18, 5, M.asphalt, 74, 0.09, -29, false);
+  // Boys' East Access Lane (to Masjid & Hostels)
+  addBox(g, 7.5, 0.2, 180, M.asphalt, 92, 0.1, 46, false);
 
-  // School & Colleges front playground & drop-off avenue (inside academic wall)
-  addBox(g, 34, 0.2, 12, M.lawnBright, -113, 0.1, -46, false);
-  addBox(g, 114, 0.18, 4.5, M.plaza, -74, 0.09, -54, false);
-
-  addBox(g, 18, 0.2, 34, M.plaza, 0, 0.1, 38, false);
-  const gFountainOuter = new THREE.Mesh(new THREE.CylinderGeometry(7.0, 7.4, 0.55, 32), M.ivory);
-  gFountainOuter.position.set(0, 0.28, 44);
-  g.add(gFountainOuter);
-  const gFountainWater = new THREE.Mesh(new THREE.CylinderGeometry(5.8, 5.8, 0.2, 32), M.water);
-  gFountainWater.position.set(0, 0.52, 44);
-  g.add(gFountainWater);
-  addBox(g, 148, 0.18, 5.5, M.plaza, 0, 0.09, 80, false);
-  addBox(g, 8, 0.18, 46, M.plaza, 0, 0.09, 64, false);
-  for (const fx of [-52, 52]) {
-    const sf = new THREE.Mesh(new THREE.CylinderGeometry(3.8, 4.2, 0.5, 24), M.water);
-    sf.position.set(fx, 0.25, 80);
-    g.add(sf);
-  }
-
-  // Ornamental Street Lamps along Boulevard & Spine
-  const lampPosts = [];
-  for (let x = -190; x <= 190; x += 28) {
-    if (Math.abs(x) > 22) lampPosts.push([x, 0]);
-  }
-  for (let z = -280; z <= -40; z += 30) {
-    if (Math.abs(z + 114) > 18) lampPosts.push([0, z]);
-  }
-  lampPosts.forEach(([lx, lz]) => {
-    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.22, 5.6, 6), M.iron);
-    pole.position.set(lx, 2.8, lz);
-    g.add(pole);
-    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.45, 8, 8), M.lampGlow);
-    bulb.position.set(lx, 5.8, lz);
-    g.add(bulb);
-  });
-
+  // Stylized Buses & Cars
   const addVehicle = (x, z, rotY, color, bus = false) => {
     const v = new THREE.Group();
     v.position.set(x, 0.24, z);
@@ -734,17 +622,14 @@ export function buildRoadsAndBoulevard(parent, M) {
     addBox(v, bus ? 2.2 : 1.6, 0.65, bus ? 6.6 : 2.0, M.glass, 0, bus ? 1.7 : 1.0, 0, false);
     g.add(v);
   };
-  addVehicle(-72, 6.5, Math.PI / 2, '#f1e7d2', true);
-  addVehicle(82, -6.5, -Math.PI / 2, '#f1e7d2', true);
-  addVehicle(-40, -6.5, -Math.PI / 2, '#d5dde2', false);
-  addVehicle(36, 6.5, Math.PI / 2, '#e2d7be', false);
-  addVehicle(4.2, -72, 0, '#d8c9a8', false);
-  addVehicle(-4.2, -162, Math.PI, '#c7d3d8', false);
+  addVehicle(-68, 163, Math.PI / 2, '#efe5cf', true);
+  addVehicle(72, 153, -Math.PI / 2, '#efe5cf', true);
+  addVehicle(-18, 153, -Math.PI / 2, '#d5dde2', false);
+  for (let px = -8; px <= 46; px += 6.5) {
+    addVehicle(px, 128, 0, px % 13 === 0 ? '#c2ced6' : '#e4dccb', false);
+  }
 }
 
-/**
- * Multi-cluster organic trees & multi-frond splayed palm trees for high graphical detail.
- */
 export function buildLandscape(parent, M) {
   const g = new THREE.Group();
   parent.add(g);
@@ -754,51 +639,36 @@ export function buildLandscape(parent, M) {
   const pinks = [];
   const forest = [];
 
-  for (let x = -230; x <= 230; x += 14) {
-    if (Math.abs(x) > 20) {
-      palms.push([x, -16, 0.95]);
-      palms.push([x, 16, 0.95]);
-      if (Math.abs(x) > 26) palms.push([x, 0, 0.85]);
-    }
-  }
-  for (let z = -294; z <= -32; z += 12) {
-    if (Math.abs(z + 114) > 15) palms.push([0, z, 0.9]);
-    palms.push([-9.2, z, 0.88]);
-    palms.push([9.2, z, 0.88]);
-  }
-  for (const x of [22, 28, 68, 74]) {
-    for (const z of [-178, -164, -150, -136, -124]) palms.push([x, z, 0.9]);
+  for (let x = -210; x <= 210; x += 15) {
+    palms.push([x, 146, 0.92]);
+    palms.push([x, 170, 0.92]);
   }
 
+  // Courtyard & Lawn shade trees (verified clear of buildings & roads)
   const gardenSpots = [
-    [-64, -292], [-18, -292], [18, -292], [74, -292], [128, -292],
-    [-126, -214], [-68, -214], [-18, -214], [18, -214], [74, -214],
-    [-126, -98], [-92, -98], [-54, -98], [-22, -98], [20, -98], [76, -98],
-    [-126, -38], [-92, -38], [-54, -38], [-22, -38], [20, -38], [76, -38],
-    [-76, 30], [-46, 30], [-18, 30], [18, 30], [46, 30], [76, 30],
-    [-74, 80], [-28, 80], [28, 80], [74, 80],
-    [-76, 127], [-42, 127], [0, 127], [42, 127], [76, 127],
+    [-132, 130], [-132, 74], [-132, -16], [-132, -124], [-96, -128],
+    [-46, 128], [-46, 86], [-46, -4], [-46, -64], [-46, -126],
+    [12, 100], [18, 86], [28, -42], [28, -104],
+    [68, 128], [130, 128], [134, 42], [134, -118], [52, -112],
   ];
   gardenSpots.forEach(([x, z], idx) => (idx % 3 === 0 ? pinks : shades).push([x, z, 0.92]));
 
-  let seed = 4242;
+  // Outer lush surrounding forest
+  let seed = 7777;
   const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-  for (let i = 0; i < 460; i++) {
+  for (let i = 0; i < 420; i++) {
     const x = (rand() - 0.5) * 560;
-    const z = -85 + (rand() - 0.5) * 540;
-    const inMain = Math.abs(x) < 150 && z > -312 && z < -12;
-    const inGirls = Math.abs(x) < 96 && z > 12 && z < 143;
-    const onBoulevard = z > -22 && z < 22;
-    if (!inMain && !inGirls && !onBoulevard) forest.push([x, z, 0.9 + rand() * 0.95]);
+    const z = (rand() - 0.5) * 480;
+    const insideCampus = Math.abs(x) < 150 && Math.abs(z) < 149;
+    const onHighway = z > 144 && z < 173;
+    if (!insideCampus && !onHighway) forest.push([x, z, 0.9 + rand() * 0.95]);
   }
 
-  // Multi-canopy organic tree builder (3 overlapping foliage spheres per tree)
   const spawnClustered = (coords, mat, rad = 2.0, th = 2.5) => {
     if (!coords.length) return;
     const trunks = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.22, 0.36, th, 7), M.trunk, coords.length);
     const c1 = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(rad, 1), mat, coords.length);
     const c2 = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(rad * 0.78, 1), mat, coords.length);
-    const c3 = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(rad * 0.72, 1), mat, coords.length);
     trunks.castShadow = true;
     c1.castShadow = true;
     c2.castShadow = true;
@@ -815,23 +685,18 @@ export function buildLandscape(parent, M) {
       dummy.updateMatrix();
       c1.setMatrixAt(i, dummy.matrix);
 
-      dummy.position.set(x + rad * 0.55 * s, th * s + rad * 0.45 * s, z - rad * 0.3 * s);
+      dummy.position.set(x + rad * 0.5 * s, th * s + rad * 0.45 * s, z - rad * 0.3 * s);
       dummy.scale.set(s, s, s);
       dummy.updateMatrix();
       c2.setMatrixAt(i, dummy.matrix);
-
-      dummy.position.set(x - rad * 0.5 * s, th * s + rad * 0.5 * s, z + rad * 0.35 * s);
-      dummy.updateMatrix();
-      c3.setMatrixAt(i, dummy.matrix);
     });
-    g.add(trunks, c1, c2, c3);
+    g.add(trunks, c1, c2);
   };
 
   spawnClustered(shades, M.treeMid, 2.0, 2.5);
   spawnClustered(pinks, M.pinkTree, 1.85, 2.2);
   spawnClustered(forest, M.treeDark, 3.2, 3.3);
 
-  // Splayed Multi-Frond Palms (5 angled leaf blades per palm)
   if (palms.length) {
     const pTrunks = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.16, 0.32, 6.4, 7), M.trunk, palms.length);
     pTrunks.castShadow = true;
@@ -849,7 +714,6 @@ export function buildLandscape(parent, M) {
       dummy.rotation.set(0, i * 0.5, 0);
       dummy.updateMatrix();
       pTrunks.setMatrixAt(i, dummy.matrix);
-
       frondMeshes.forEach((fm, fi) => {
         dummy.position.set(x, 6.35 * s, z);
         dummy.scale.set(s, s, s);
@@ -867,8 +731,8 @@ export function createBuildingLabel(b, color) {
   canvas.width = 512;
   canvas.height = 112;
   const ctx = canvas.getContext('2d');
-  ctx.fillStyle = 'rgba(11, 28, 21, 0.88)';
-  ctx.strokeStyle = color || '#d4af5a';
+  ctx.fillStyle = 'rgba(13, 30, 24, 0.90)';
+  ctx.strokeStyle = color || '#2a9bb0';
   ctx.lineWidth = 4;
   ctx.beginPath();
   ctx.roundRect(6, 12, 500, 88, 20);
@@ -876,17 +740,17 @@ export function createBuildingLabel(b, color) {
   ctx.stroke();
 
   ctx.fillStyle = '#f6f0e0';
-  ctx.font = '700 28px Manrope, sans-serif';
+  ctx.font = '700 26px Manrope, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(String(b.name).slice(0, 30), 256, 56);
+  ctx.fillText(String(b.name).slice(0, 31), 256, 56);
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
-  const y = b.archType === 'masjid' ? 35 : (Number(b.floors) || 2) * 3.4 + 7;
+  const y = b.archType === 'masjid' ? 33 : (Number(b.floors) || 2) * 3.3 + 9;
   sprite.position.set(Number(b.x) || 0, y, Number(b.z) || 0);
-  sprite.scale.set(24, 5.2, 1);
+  sprite.scale.set(25, 5.4, 1);
   sprite.userData.building = b;
   return sprite;
 }
