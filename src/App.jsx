@@ -35,6 +35,15 @@ import {
   HelpCircle,
   RefreshCw,
   MapPin,
+  SlidersHorizontal,
+  Eye,
+  Grid,
+  Box,
+  Leaf,
+  Orbit,
+  Trophy,
+  Calendar,
+  Zap,
 } from 'lucide-react';
 import CampusScene from './CampusScene.jsx';
 import {
@@ -51,6 +60,25 @@ import {
 const SETTINGS_KEY = 'thaiba-campus-explorer-prefs-v3';
 
 const FACILITY_FILTERS = ['Lab', 'Library', 'Dining', 'Dormitory', 'Parking', 'First Aid'];
+
+const VIEW_MODE_OPTIONS = [
+  { id: 'standard', label: 'Realistic', sub: 'Master Plan', icon: Eye },
+  { id: 'zoning', label: 'Zoning Map', sub: 'Precinct Colors', icon: Layers },
+  { id: 'architectural', label: 'Arch White', sub: 'Studio Clay', icon: Box },
+  { id: 'wireframe', label: 'Wireframe', sub: 'Structural Mesh', icon: Grid },
+  { id: 'boundary', label: 'Plot Grid', sub: '20 & 5 Ac Plots', icon: Ruler },
+  { id: 'buildings_only', label: 'Structures', sub: 'Buildings Only', icon: Building2 },
+  { id: 'landscape_only', label: 'Botanical', sub: 'Greens Only', icon: Leaf },
+];
+
+const LAYER_TOGGLES = [
+  { key: 'labels', label: '3D Building Labels', sub: 'Floating precinct & hall callouts', icon: Tag },
+  { key: 'showTrees', label: 'Botanical Landscape', sub: 'Palms, shade trees & courtyards', icon: Trees },
+  { key: 'showPrivacyWall', label: 'Privacy Walls & Gates', sub: "Girls' Campus 18° & precinct walls", icon: ShieldCheck },
+  { key: 'showDimensions', label: 'Plot Dimensions Grid', sub: '284.6 m & 142.3 m plot bounds', icon: Ruler },
+  { key: 'showCirculation', label: 'Food & Logistics Flows', sub: 'Central Kitchen delivery routes', icon: Route },
+  { key: 'autoOrbit', label: 'Scenic Auto-Orbit', sub: 'Continuous slow orbital showcase', icon: Orbit },
+];
 
 function readPrefs() {
   try {
@@ -97,6 +125,7 @@ export default function App() {
   const [facilityFilter, setFacilityFilter] = useState('');
   const [menuOpen, setMenuOpen] = useState(false);
   const [focusSpin, setFocusSpin] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [insightsOpen, setInsightsOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   const [toast, setToast] = useState('');
@@ -178,9 +207,12 @@ export default function App() {
       } else if (e.key === ' ') {
         e.preventDefault();
         toggleSetting('autoOrbit');
+      } else if (e.key.toLowerCase() === 'o') {
+        setSettingsOpen((v) => !v);
       } else if (e.key === '?' || e.key.toLowerCase() === 'h') {
         setHelpOpen((v) => !v);
       } else if (e.key === 'Escape') {
+        setSettingsOpen(false);
         setInsightsOpen(false);
         setHelpOpen(false);
         setFocusSpin(false);
@@ -244,6 +276,10 @@ export default function App() {
 
   const toggleSetting = (key) => setSettings((s) => ({ ...s, [key]: !s[key] }));
   const updateSetting = (key, val) => setSettings((s) => ({ ...s, [key]: val }));
+  const resetDefaultSettings = () => {
+    setSettings(DEFAULT_SETTINGS);
+    notify('Display options & scene settings restored to defaults.');
+  };
 
   const cycleLighting = () => {
     const order = ['day', 'golden', 'night'];
@@ -258,6 +294,7 @@ export default function App() {
 
   const selectBuilding = (b) => {
     setFlyoverActive(false);
+    setSettingsOpen(false);
     setTourIndex(null);
     setTourPlaying(false);
     setSelectedId(b.id);
@@ -414,6 +451,14 @@ export default function App() {
     selectedBuilding && !['stadium', 'courts', 'pitch'].includes(selectedBuilding.archType);
   const isDarkViewport = settings.lighting === 'night';
   const activeTourStop = tourIndex !== null ? TOUR_STOPS[tourIndex] : null;
+  const activeLayerCount = LAYER_TOGGLES.filter((l) => settings[l.key]).length;
+  const currentViewOption =
+    VIEW_MODE_OPTIONS.find((v) => v.id === settings.viewMode) || VIEW_MODE_OPTIONS[0];
+  const hasActiveFilters =
+    activeCampus !== 'all' ||
+    activeCategory !== 'all' ||
+    Boolean(facilityFilter) ||
+    Boolean(search.trim());
 
   const sendWalkKey = (code, down) => {
     window.dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', { code }));
@@ -457,8 +502,8 @@ export default function App() {
 
         <div className="top-actions">
           <button
-            className={`icon-btn ${tourIndex !== null ? 'btn-active' : ''}`}
-            title="Guided Campus Tour"
+            className={`icon-btn desktop-only ${tourIndex !== null ? 'btn-active' : ''}`}
+            title="Guided Campus Tour (T)"
             onClick={() =>
               tourIndex !== null ? (setTourIndex(null), setTourPlaying(false)) : startGuidedTour()
             }
@@ -466,7 +511,7 @@ export default function App() {
             <Sparkles size={17} />
           </button>
           <button
-            className={`icon-btn ${settings.walkMode ? 'btn-active' : ''}`}
+            className={`icon-btn desktop-only ${settings.walkMode ? 'btn-active' : ''}`}
             title="Walk mode"
             onClick={toggleWalkMode}
           >
@@ -481,7 +526,7 @@ export default function App() {
           </button>
           <button
             className={`icon-btn ${settings.measureMode ? 'btn-active' : ''}`}
-            title="Measure distance"
+            title="Measure distance (M)"
             onClick={toggleMeasureMode}
           >
             <Ruler size={17} />
@@ -513,6 +558,14 @@ export default function App() {
             onClick={() => setHelpOpen((v) => !v)}
           >
             <HelpCircle size={17} />
+          </button>
+          <button
+            className={`options-btn ${settingsOpen ? 'btn-active' : ''}`}
+            title="Display Options & Scene Settings (O)"
+            onClick={() => setSettingsOpen((v) => !v)}
+          >
+            <SlidersHorizontal size={16} />
+            <span>Options</span>
           </button>
           <button
             className="icon-btn desktop-only"
@@ -623,6 +676,19 @@ export default function App() {
             <span className="section-label">
               BUILDINGS &amp; PRECINCTS ({filteredBuildings.length})
             </span>
+            {hasActiveFilters && (
+              <button
+                className="clear-filters-btn"
+                onClick={() => {
+                  setActiveCampus('all');
+                  setActiveCategory('all');
+                  setFacilityFilter('');
+                  setSearch('');
+                }}
+              >
+                Reset
+              </button>
+            )}
           </div>
 
           <div className="landmark-list">
@@ -655,103 +721,29 @@ export default function App() {
           </div>
 
           <div className="side-bottom">
-            <div className="section-label">SUN PATH, LAYERS &amp; QUALITY</div>
-
-            {settings.lighting !== 'night' && (
-              <div className="sun-slider-box">
-                <div className="sun-slider-head">
-                  <span>
-                    <Clock size={12} /> Sun Time
-                  </span>
-                  <strong>{formatHour(settings.sunHour)}</strong>
-                </div>
-                <input
-                  type="range"
-                  min="6"
-                  max="19.5"
-                  step="0.25"
-                  value={settings.sunHour}
-                  onChange={(e) => updateSetting('sunHour', Number(e.target.value))}
-                />
+            <button
+              className={`settings-launcher ${settingsOpen ? 'active' : ''}`}
+              onClick={() => {
+                setSettingsOpen((v) => !v);
+                setMenuOpen(false);
+              }}
+            >
+              <div className="launcher-icon">
+                <SlidersHorizontal size={16} />
               </div>
-            )}
-
-            <div className="mode-select-row">
-              <label>
-                <Layers size={13} /> View Mode
-              </label>
-              <select
-                value={settings.viewMode}
-                onChange={(e) => updateSetting('viewMode', e.target.value)}
-              >
-                <option value="standard">Realistic Master Plan</option>
-                <option value="zoning">Zoning Color Map</option>
-                <option value="architectural">Architectural White</option>
-                <option value="wireframe">Wireframe Mesh</option>
-                <option value="boundary">Boundary &amp; Plots</option>
-                <option value="buildings_only">Buildings Only</option>
-                <option value="landscape_only">Landscape Only</option>
-              </select>
-            </div>
-            <div className="mode-select-row">
-              <label>
-                <Compass size={13} /> Stadium Mode
-              </label>
-              <select
-                value={settings.sportsMode}
-                onChange={(e) => updateSetting('sportsMode', e.target.value)}
-              >
-                <option value="sports">Football &amp; Athletics</option>
-                <option value="event">Institutional Event Stage</option>
-              </select>
-            </div>
-
-            <div className="layer-grid">
-              <button
-                className={`layer-chip ${settings.showCirculation ? 'on' : ''}`}
-                onClick={() => toggleSetting('showCirculation')}
-              >
-                <Route size={13} /> Kitchen Flows
-              </button>
-              <button
-                className={`layer-chip ${settings.labels ? 'on' : ''}`}
-                onClick={() => toggleSetting('labels')}
-              >
-                <Tag size={13} /> Labels
-              </button>
-              <button
-                className={`layer-chip ${settings.showPrivacyWall ? 'on' : ''}`}
-                onClick={() => toggleSetting('showPrivacyWall')}
-              >
-                <ShieldCheck size={13} /> Privacy Wall
-              </button>
-              <button
-                className={`layer-chip ${settings.showTrees ? 'on' : ''}`}
-                onClick={() => toggleSetting('showTrees')}
-              >
-                <Trees size={13} /> Landscape
-              </button>
-              <button
-                className={`layer-chip ${settings.showDimensions ? 'on' : ''}`}
-                onClick={() => toggleSetting('showDimensions')}
-              >
-                <Ruler size={13} /> Plot Grid
-              </button>
-              <button
-                className={`layer-chip ${settings.mist ? 'on' : ''}`}
-                onClick={() => toggleSetting('mist')}
-              >
-                <CloudFog size={13} /> Morning Mist
-              </button>
-              <button
-                className={`layer-chip ${settings.quality === 'high' ? 'on' : ''}`}
-                onClick={() =>
-                  updateSetting('quality', settings.quality === 'high' ? 'balanced' : 'high')
-                }
-              >
-                <Sparkles size={13} /> {settings.quality === 'high' ? 'High FX' : '60fps Eco'}
-              </button>
-            </div>
+              <div className="launcher-meta">
+                <strong>Display Options &amp; Settings</strong>
+                <span>
+                  {settings.lighting === 'golden'
+                    ? 'Sunset'
+                    : settings.lighting === 'night'
+                    ? 'Night'
+                    : 'Daylight'}{' '}
+                  · {currentViewOption.label} · {activeLayerCount}/{LAYER_TOGGLES.length} Layers
+                </span>
+              </div>
+              <ChevronRight size={15} className="launcher-arrow" />
+            </button>
           </div>
         </aside>
 
@@ -896,6 +888,222 @@ export default function App() {
                   >
                     ▶
                   </button>
+                </div>
+              </div>
+            </>
+          )}
+
+          {settingsOpen && (
+            <>
+              <div className="settings-scrim" onClick={() => setSettingsOpen(false)} />
+              <div className="settings-drawer" role="dialog" aria-label="Display Options and Settings">
+                <div className="settings-head">
+                  <div>
+                    <span className="eyebrow">SCENE &amp; RENDER CONTROLS</span>
+                    <h2>Display Options &amp; Settings</h2>
+                  </div>
+                  <div className="settings-head-actions">
+                    <button
+                      className="settings-reset-btn"
+                      title="Restore default settings"
+                      onClick={resetDefaultSettings}
+                    >
+                      <RotateCcw size={13} /> Reset
+                    </button>
+                    <button
+                      className="settings-close-btn"
+                      aria-label="Close settings"
+                      onClick={() => setSettingsOpen(false)}
+                    >
+                      <X size={16} />
+                    </button>
+                  </div>
+                </div>
+
+                <div className="settings-body">
+                  {/* Atmosphere & Sun Path */}
+                  <div className="settings-card">
+                    <div className="settings-card-title">
+                      <Sun size={13} /> ATMOSPHERE &amp; SUN PATH
+                    </div>
+                    <div className="segmented-3">
+                      <button
+                        className={settings.lighting === 'day' ? 'active' : ''}
+                        onClick={() =>
+                          setSettings((s) => ({ ...s, lighting: 'day', sunHour: 11.5 }))
+                        }
+                      >
+                        <Sun size={14} /> Daylight
+                      </button>
+                      <button
+                        className={settings.lighting === 'golden' ? 'active' : ''}
+                        onClick={() =>
+                          setSettings((s) => ({ ...s, lighting: 'golden', sunHour: 18.2 }))
+                        }
+                      >
+                        <Sunset size={14} /> Sunset
+                      </button>
+                      <button
+                        className={settings.lighting === 'night' ? 'active' : ''}
+                        onClick={() => updateSetting('lighting', 'night')}
+                      >
+                        <Moon size={14} /> Night
+                      </button>
+                    </div>
+
+                    {settings.lighting !== 'night' && (
+                      <div className="sun-slider-box refined">
+                        <div className="sun-slider-head">
+                          <span>
+                            <Clock size={12} /> Solar Elevation Time
+                          </span>
+                          <strong>{formatHour(settings.sunHour)}</strong>
+                        </div>
+                        <input
+                          type="range"
+                          min="6"
+                          max="19.5"
+                          step="0.25"
+                          value={settings.sunHour}
+                          onChange={(e) => updateSetting('sunHour', Number(e.target.value))}
+                        />
+                        <div className="sun-presets">
+                          <button onClick={() => setSettings((s) => ({ ...s, lighting: 'day', sunHour: 7.5 }))}>
+                            Dawn 7:30
+                          </button>
+                          <button onClick={() => setSettings((s) => ({ ...s, lighting: 'day', sunHour: 12 }))}>
+                            Noon 12:00
+                          </button>
+                          <button onClick={() => setSettings((s) => ({ ...s, lighting: 'golden', sunHour: 17.75 }))}>
+                            Golden 5:45
+                          </button>
+                        </div>
+                      </div>
+                    )}
+
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={settings.mist}
+                      className="toggle-row compact-row"
+                      onClick={() => toggleSetting('mist')}
+                    >
+                      <div className="toggle-row-left">
+                        <span className="toggle-icon">
+                          <CloudFog size={14} />
+                        </span>
+                        <div>
+                          <strong>Morning Atmospheric Mist</strong>
+                          <small>Soft depth haze across distant trees &amp; hills</small>
+                        </div>
+                      </div>
+                      <span className={`toggle-pill ${settings.mist ? 'on' : ''}`}>
+                        <i />
+                      </span>
+                    </button>
+                  </div>
+
+                  {/* Visual Render Mode */}
+                  <div className="settings-card">
+                    <div className="settings-card-title">
+                      <Layers size={13} /> VISUAL RENDER MODE
+                    </div>
+                    <div className="viewmode-grid">
+                      {VIEW_MODE_OPTIONS.map((opt) => {
+                        const Icon = opt.icon;
+                        const active = settings.viewMode === opt.id;
+                        return (
+                          <button
+                            key={opt.id}
+                            className={`viewmode-card ${active ? 'active' : ''}`}
+                            onClick={() => updateSetting('viewMode', opt.id)}
+                          >
+                            <Icon size={15} />
+                            <div>
+                              <strong>{opt.label}</strong>
+                              <span>{opt.sub}</span>
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Precinct Mode & Graphics Quality */}
+                  <div className="settings-card">
+                    <div className="settings-card-title">
+                      <Compass size={13} /> PRECINCT &amp; PERFORMANCE
+                    </div>
+                    <div className="setting-sublabel">Sports &amp; Events Ground Configuration</div>
+                    <div className="segmented-2">
+                      <button
+                        className={settings.sportsMode === 'sports' ? 'active' : ''}
+                        onClick={() => updateSetting('sportsMode', 'sports')}
+                      >
+                        <Trophy size={13} /> Football &amp; Track
+                      </button>
+                      <button
+                        className={settings.sportsMode === 'event' ? 'active' : ''}
+                        onClick={() => updateSetting('sportsMode', 'event')}
+                      >
+                        <Calendar size={13} /> Event Canopy Stage
+                      </button>
+                    </div>
+
+                    <div className="setting-sublabel" style={{ marginTop: 10 }}>
+                      3D Rendering Fidelity
+                    </div>
+                    <div className="segmented-2">
+                      <button
+                        className={settings.quality === 'high' ? 'active' : ''}
+                        onClick={() => updateSetting('quality', 'high')}
+                      >
+                        <Sparkles size={13} /> High FX Shadows
+                      </button>
+                      <button
+                        className={settings.quality === 'balanced' ? 'active' : ''}
+                        onClick={() => updateSetting('quality', 'balanced')}
+                      >
+                        <Zap size={13} /> 60fps Eco Mode
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Architectural Layers & Guides */}
+                  <div className="settings-card">
+                    <div className="settings-card-title">
+                      <SlidersHorizontal size={13} /> LAYERS &amp; ARCHITECTURAL GUIDES
+                    </div>
+                    <div className="toggle-list">
+                      {LAYER_TOGGLES.map((item) => {
+                        const Icon = item.icon;
+                        const checked = Boolean(settings[item.key]);
+                        return (
+                          <button
+                            key={item.key}
+                            type="button"
+                            role="switch"
+                            aria-checked={checked}
+                            className="toggle-row"
+                            onClick={() => toggleSetting(item.key)}
+                          >
+                            <div className="toggle-row-left">
+                              <span className={`toggle-icon ${checked ? 'on' : ''}`}>
+                                <Icon size={14} />
+                              </span>
+                              <div>
+                                <strong>{item.label}</strong>
+                                <small>{item.sub}</small>
+                              </div>
+                            </div>
+                            <span className={`toggle-pill ${checked ? 'on' : ''}`}>
+                              <i />
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
                 </div>
               </div>
             </>
@@ -1282,6 +1490,7 @@ export default function App() {
               <div><kbd>T</kbd><span>Start / Stop Guided Tour</span></div>
               <div><kbd>Space</kbd><span>Toggle Scenic Auto-Orbit</span></div>
               <div><kbd>M</kbd><span>Measure Point Distance</span></div>
+              <div><kbd>O</kbd><span>Display Options &amp; Settings</span></div>
               <div><kbd>?</kbd><span>Toggle Shortcuts Guide</span></div>
               <div><kbd>Esc</kbd><span>Close Selection / Modal</span></div>
             </div>
