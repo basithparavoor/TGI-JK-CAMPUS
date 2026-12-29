@@ -32,6 +32,7 @@ export default function CampusScene({
   activeCategory,
   settings,
   flyoverActive,
+  focusSpin,
   onSelectBuilding,
   onHoverBuilding,
   onSelectRoom,
@@ -117,8 +118,8 @@ export default function CampusScene({
     controls.minDistance = 6;
     controls.maxDistance = 520;
     controls.target.set(0, 0, -68);
-    controls.autoRotate = Boolean(settings.autoOrbit);
-    controls.autoRotateSpeed = 0.45;
+    controls.autoRotate = Boolean(settings.autoOrbit || focusSpin);
+    controls.autoRotateSpeed = focusSpin ? 1.65 : 0.45;
     controlsRef.current = controls;
 
     const tex = createCampusTextures(settings.lighting);
@@ -593,11 +594,21 @@ export default function CampusScene({
     hemi.intensity = 0.85 + Math.sin(angle) * 0.5;
   }, [settings.sunHour, settings.lighting]);
 
+  // Dynamic Atmospheric Mist adjustment without rebuilding scene
+  useEffect(() => {
+    const scene = sceneRef.current;
+    if (!scene?.fog) return;
+    const theme = LIGHTING_THEMES[settings.lighting] || LIGHTING_THEMES.day;
+    scene.fog.near = settings.mist ? 95 : theme.fogNear;
+    scene.fog.far = settings.mist ? 380 : theme.fogFar;
+  }, [settings.mist, settings.lighting]);
+
   useEffect(() => {
     if (controlsRef.current) {
-      controlsRef.current.autoRotate = Boolean(settings.autoOrbit);
+      controlsRef.current.autoRotate = Boolean(settings.autoOrbit || focusSpin);
+      controlsRef.current.autoRotateSpeed = focusSpin ? 1.65 : 0.45;
     }
-  }, [settings.autoOrbit]);
+  }, [settings.autoOrbit, focusSpin]);
 
   useEffect(() => {
     if (circulationRef.current) {

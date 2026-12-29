@@ -13,7 +13,7 @@ An interactive, read-only React + Three.js 3D architectural master plan explorer
 
 - **Studio Graphics**: Procedural normal maps (`stoneNormalTex`, `plazaNormalTex`, animated `waterNormalTex`), `EffectComposer` + `UnrealBloomPass`, `ExtrudeGeometry` pointed-arch porticos, 4-lobe botanical trees with per-instance tinting, cypress spires, boxwood hedges, animated fountain sprays, moving boulevard traffic, and a **High FX / 60fps Eco** quality toggle.
 - **Inside Building Exploration**: **View Inside** floor cutaways, **Explode Floors** vertical maquette view, **Walk Room** first-person eye-level walkthrough, clickable 3D room hotspots, and an interactive **2D SVG Floor-Plan Minimap**.
-- **Storytelling & Engineering Tools**: **Guided Campus Tour** (8 stops), **Sun Path Slider** (`6:00 AM – 7:30 PM`), **Zoning Color Map**, **Kitchen & Pedestrian Circulation Flows**, **Point-to-Point Distance Measurement**, **PNG Snapshot Export**, and **Shareable Deep Links** (`?building=...&floor=...`).
+- **Storytelling, Analytics & Engineering Tools**: **Guided Campus Tour** (8 stops), **Campus Insights Analytics** (built-up area, open green space %, category breakdown), **Proximity & Walk-Time Estimator** (distances to Gate, Masjid & Canteen), **360° Building Inspect**, **Facility Finder**, **Sun Path Slider** (`6:00 AM – 7:30 PM`), **Morning Mist**, **Zoning Color Map**, **Kitchen Circulation Flows**, **Distance Measurement**, **PNG Snapshot Export**, **Keyboard Shortcuts (`?`)**, and **Shareable Deep Links** (`?building=...&floor=...`).
 
 ## Local Development & Vercel Deployment
 

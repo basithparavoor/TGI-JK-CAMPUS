@@ -779,4 +779,5 @@ export const DEFAULT_SETTINGS = {
   autoOrbit: false,
   walkMode: false,
   measureMode: false,
+  mist: false,
 };

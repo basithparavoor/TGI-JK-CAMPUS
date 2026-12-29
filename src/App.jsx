@@ -30,6 +30,11 @@ import {
   Sparkles,
   Rows3,
   Clock,
+  BarChart3,
+  CloudFog,
+  HelpCircle,
+  RefreshCw,
+  MapPin,
 } from 'lucide-react';
 import CampusScene from './CampusScene.jsx';
 import {
@@ -44,6 +49,8 @@ import {
 } from './data.js';
 
 const SETTINGS_KEY = 'thaiba-campus-explorer-prefs-v3';
+
+const FACILITY_FILTERS = ['Lab', 'Library', 'Dining', 'Dormitory', 'Parking', 'First Aid'];
 
 function readPrefs() {
   try {
@@ -87,7 +94,11 @@ export default function App() {
   const [sheetExpanded, setSheetExpanded] = useState(false);
 
   const [search, setSearch] = useState('');
+  const [facilityFilter, setFacilityFilter] = useState('');
   const [menuOpen, setMenuOpen] = useState(false);
+  const [focusSpin, setFocusSpin] = useState(false);
+  const [insightsOpen, setInsightsOpen] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
   const [toast, setToast] = useState('');
   const [sceneApi, setSceneApi] = useState(null);
 
@@ -153,19 +164,83 @@ export default function App() {
     }
   }, [sceneApi]);
 
+  // Global Keyboard Shortcuts (1-6 presets, T tour, M measure, Space orbit, ? help, Esc close)
+  useEffect(() => {
+    const onKey = (e) => {
+      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
+      if (e.key >= '1' && e.key <= '6') {
+        const pr = CAMERA_PRESETS[Number(e.key) - 1];
+        if (pr) applyPreset(pr);
+      } else if (e.key.toLowerCase() === 't') {
+        tourIndex !== null ? (setTourIndex(null), setTourPlaying(false)) : startGuidedTour();
+      } else if (e.key.toLowerCase() === 'm') {
+        toggleMeasureMode();
+      } else if (e.key === ' ') {
+        e.preventDefault();
+        toggleSetting('autoOrbit');
+      } else if (e.key === '?' || e.key.toLowerCase() === 'h') {
+        setHelpOpen((v) => !v);
+      } else if (e.key === 'Escape') {
+        setInsightsOpen(false);
+        setHelpOpen(false);
+        setFocusSpin(false);
+        setSelectedId(null);
+        setSelectedFloor(null);
+        setExplodeFloors(false);
+        setSelectedRoom(null);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [tourIndex, settings.measureMode]);
+
   const filteredBuildings = useMemo(() => {
     const q = search.trim().toLowerCase();
+    const f = facilityFilter.toLowerCase();
     return SEED_BUILDINGS.filter((b) => {
       if (activeCampus !== 'all' && b.campus !== activeCampus) return false;
       if (activeCategory !== 'all' && b.category !== activeCategory) return false;
+      if (f && !b.facilities?.some((item) => item.toLowerCase().includes(f)) && !b.name.toLowerCase().includes(f)) {
+        return false;
+      }
       if (!q) return true;
       return (
         b.name.toLowerCase().includes(q) ||
         b.description?.toLowerCase().includes(q) ||
-        b.facilities?.some((f) => f.toLowerCase().includes(q))
+        b.facilities?.some((item) => item.toLowerCase().includes(q))
       );
     });
-  }, [activeCampus, activeCategory, search]);
+  }, [activeCampus, activeCategory, search, facilityFilter]);
+
+  const campusStats = useMemo(() => {
+    const totalFootprint = SEED_BUILDINGS.reduce((s, b) => s + b.w * b.d, 0);
+    const totalGFA = SEED_BUILDINGS.reduce((s, b) => s + b.w * b.d * b.floors, 0);
+    const totalSiteArea = 101171; // 25 acres in m²
+    const openSpacePct = Math.max(0, Math.round((1 - totalFootprint / totalSiteArea) * 100));
+    const mainCount = SEED_BUILDINGS.filter((b) => b.campus === 'main_campus').length;
+    const girlsCount = SEED_BUILDINGS.filter((b) => b.campus === 'girls_campus').length;
+    const byCat = CATEGORIES.filter((c) => c.id !== 'all').map((c) => {
+      const items = SEED_BUILDINGS.filter((b) => b.category === c.id);
+      const area = items.reduce((s, b) => s + b.w * b.d * b.floors, 0);
+      return { ...c, count: items.length, area };
+    });
+    return { totalFootprint, totalGFA, openSpacePct, mainCount, girlsCount, byCat };
+  }, []);
+
+  const proximity = useMemo(() => {
+    if (!selectedBuilding) return [];
+    const distTo = (tx, tz) => {
+      const m = Math.round(Math.hypot((selectedBuilding.x || 0) - tx, (selectedBuilding.z || 0) - tz));
+      const min = Math.max(1, Math.round(m / 75));
+      return { m, min };
+    };
+    const gateZ = selectedBuilding.campus === 'girls_campus' ? 20 : -20;
+    return [
+      { label: selectedBuilding.campus === 'girls_campus' ? 'Girls Gate' : 'Main Gate', ...distTo(0, gateZ) },
+      { label: 'Grand Masjid', ...distTo(48, -152) },
+      { label: 'Central Canteen', ...distTo(114, -46) },
+    ];
+  }, [selectedBuilding]);
 
   const toggleSetting = (key) => setSettings((s) => ({ ...s, [key]: !s[key] }));
   const updateSetting = (key, val) => setSettings((s) => ({ ...s, [key]: val }));
@@ -412,6 +487,13 @@ export default function App() {
             <Ruler size={17} />
           </button>
           <button
+            className={`icon-btn desktop-only ${insightsOpen ? 'btn-active' : ''}`}
+            title="Campus Analytics & Insights"
+            onClick={() => setInsightsOpen((v) => !v)}
+          >
+            <BarChart3 size={17} />
+          </button>
+          <button
             className="icon-btn desktop-only"
             title="Save 3D PNG Snapshot"
             onClick={handleSnapshot}
@@ -426,9 +508,19 @@ export default function App() {
             <Share2 size={17} />
           </button>
           <button
+            className={`icon-btn desktop-only ${helpOpen ? 'btn-active' : ''}`}
+            title="Keyboard shortcuts (?)"
+            onClick={() => setHelpOpen((v) => !v)}
+          >
+            <HelpCircle size={17} />
+          </button>
+          <button
             className="icon-btn desktop-only"
             title="Reset overview"
-            onClick={() => applyPreset(CAMERA_PRESETS[0])}
+            onClick={() => {
+              setFocusSpin(false);
+              applyPreset(CAMERA_PRESETS[0]);
+            }}
           >
             <RotateCcw size={17} />
           </button>
@@ -510,6 +602,19 @@ export default function App() {
                 onClick={() => setActiveCategory(cat.id)}
               >
                 {cat.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="facility-finder">
+            <span>FACILITY FINDER:</span>
+            {FACILITY_FILTERS.map((f) => (
+              <button
+                key={f}
+                className={facilityFilter === f ? 'active' : ''}
+                onClick={() => setFacilityFilter(facilityFilter === f ? '' : f)}
+              >
+                {f}
               </button>
             ))}
           </div>
@@ -633,6 +738,12 @@ export default function App() {
                 <Ruler size={13} /> Plot Grid
               </button>
               <button
+                className={`layer-chip ${settings.mist ? 'on' : ''}`}
+                onClick={() => toggleSetting('mist')}
+              >
+                <CloudFog size={13} /> Morning Mist
+              </button>
+              <button
                 className={`layer-chip ${settings.quality === 'high' ? 'on' : ''}`}
                 onClick={() =>
                   updateSetting('quality', settings.quality === 'high' ? 'balanced' : 'high')
@@ -656,6 +767,7 @@ export default function App() {
             activeCategory={activeCategory}
             settings={settings}
             flyoverActive={flyoverActive}
+            focusSpin={focusSpin}
             onSelectBuilding={selectBuilding}
             onHoverBuilding={setHoveredBuilding}
             onSelectRoom={focusRoom}
@@ -807,12 +919,20 @@ export default function App() {
                     : 'MAIN CAMPUS · 20 ACRES'}
                 </span>
                 <div className="detail-nav">
+                  <button
+                    className={focusSpin ? 'nav-spin-active' : ''}
+                    title="360° Building Inspect Orbit"
+                    onClick={() => setFocusSpin((v) => !v)}
+                  >
+                    <RefreshCw size={14} />
+                  </button>
                   <button title="Share building view" onClick={handleShareLink}>
                     <Share2 size={14} />
                   </button>
                   <button
                     aria-label="Close"
                     onClick={() => {
+                      setFocusSpin(false);
                       setSelectedId(null);
                       setSelectedFloor(null);
                       setExplodeFloors(false);
@@ -990,6 +1110,17 @@ export default function App() {
                 </div>
               </div>
 
+              <div className="proximity-row">
+                {proximity.map((p) => (
+                  <div key={p.label}>
+                    <MapPin size={11} />
+                    <span>
+                      {p.label}: <strong>{p.m} m</strong> ({p.min} min)
+                    </span>
+                  </div>
+                ))}
+              </div>
+
               <div className="section-label" style={{ marginTop: 12, marginBottom: 7 }}>
                 INTERNAL SPACES &amp; FACILITIES
               </div>
@@ -1073,6 +1204,90 @@ export default function App() {
         <span>25-ACRE DUAL-CAMPUS MASTER PLAN · MAIN (20 AC) &amp; GIRLS (5 AC · FACING GATES)</span>
         <span>3D ARCHITECTURAL EXPLORER</span>
       </footer>
+
+      {insightsOpen && (
+        <div className="modal-backdrop" onClick={() => setInsightsOpen(false)}>
+          <div className="info-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-head">
+              <div>
+                <span className="eyebrow">MASTER PLAN ANALYTICS</span>
+                <h2>25-Acre Dual-Campus Insights</h2>
+              </div>
+              <button onClick={() => setInsightsOpen(false)}>
+                <X size={17} />
+              </button>
+            </div>
+            <div className="insight-kpis">
+              <div>
+                <strong>25 Acres</strong>
+                <span>101,171 m² Total Site</span>
+              </div>
+              <div>
+                <strong>{Math.round(campusStats.totalGFA).toLocaleString()} m²</strong>
+                <span>Gross Built-Up Area</span>
+              </div>
+              <div>
+                <strong>{campusStats.openSpacePct}%</strong>
+                <span>Open Green &amp; Plaza Space</span>
+              </div>
+              <div>
+                <strong>
+                  {campusStats.mainCount} / {campusStats.girlsCount}
+                </strong>
+                <span>Main / Girls Buildings</span>
+              </div>
+            </div>
+            <div className="section-label" style={{ margin: '14px 0 8px' }}>
+              GROSS AREA BY PRECINCT CATEGORY
+            </div>
+            <div className="cat-bars">
+              {campusStats.byCat.map((c) => {
+                const pct = Math.min(100, Math.round((c.area / campusStats.totalGFA) * 100));
+                return (
+                  <div key={c.id} className="cat-bar-row">
+                    <div className="cat-bar-label">
+                      <span>
+                        {c.label} ({c.count})
+                      </span>
+                      <strong>
+                        {Math.round(c.area).toLocaleString()} m² · {pct}%
+                      </strong>
+                    </div>
+                    <div className="cat-bar-track">
+                      <div style={{ width: `${Math.max(4, pct)}%` }} />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {helpOpen && (
+        <div className="modal-backdrop" onClick={() => setHelpOpen(false)}>
+          <div className="info-modal compact" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-head">
+              <div>
+                <span className="eyebrow">NAVIGATION GUIDE</span>
+                <h2>Keyboard &amp; 3D Shortcuts</h2>
+              </div>
+              <button onClick={() => setHelpOpen(false)}>
+                <X size={17} />
+              </button>
+            </div>
+            <div className="shortcut-grid">
+              <div><kbd>1</kbd>–<kbd>6</kbd><span>Camera Presets</span></div>
+              <div><kbd>WASD</kbd><span>Walk Mode Movement</span></div>
+              <div><kbd>T</kbd><span>Start / Stop Guided Tour</span></div>
+              <div><kbd>Space</kbd><span>Toggle Scenic Auto-Orbit</span></div>
+              <div><kbd>M</kbd><span>Measure Point Distance</span></div>
+              <div><kbd>?</kbd><span>Toggle Shortcuts Guide</span></div>
+              <div><kbd>Esc</kbd><span>Close Selection / Modal</span></div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {toast && (
         <div className="toast">
