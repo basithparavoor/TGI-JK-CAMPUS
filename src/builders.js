@@ -15,6 +15,13 @@ export function makeMaterialSet(tex, lighting = 'day', viewMode = 'standard') {
       ...extra,
     });
 
+  const physMat = (color, extra = {}) =>
+    new THREE.MeshPhysicalMaterial({
+      color: archPresentation ? '#f2ede2' : color,
+      wireframe: wire,
+      ...extra,
+    });
+
   return {
     isNight,
     isGolden,
@@ -25,61 +32,125 @@ export function makeMaterialSet(tex, lighting = 'day', viewMode = 'standard') {
     lawnBright: mat(isNight ? '#274931' : '#5e964a', 0.88, 0),
     hedge: mat(isNight ? '#1c3824' : '#326939', 0.86, 0),
     forestGround: mat(isNight ? '#172a1d' : '#3b6735', 0.96, 0),
-    asphalt: mat('#ffffff', 0.84, 0.06, { map: archPresentation ? null : tex.asphaltTex }),
-    sidewalk: mat('#ded2bc', 0.8, 0.03, { normalMap: tex.plazaNormalTex, normalScale: new THREE.Vector2(0.45, 0.45) }),
+    asphalt: mat('#ffffff', 1.0, 0.06, {
+      map: archPresentation ? null : tex.asphaltTex,
+      roughnessMap: archPresentation ? null : tex.asphaltRoughnessTex,
+      envMapIntensity: 0.72,
+    }),
+    sidewalk: mat('#ded2bc', 0.92, 0.04, {
+      normalMap: tex.plazaNormalTex,
+      normalScale: new THREE.Vector2(0.45, 0.45),
+      roughnessMap: archPresentation ? null : tex.stoneRoughnessTex,
+    }),
     roadLine: new THREE.MeshBasicMaterial({ color: '#efe9d7', wireframe: wire }),
-    plaza: mat('#ffffff', 0.56, 0.08, {
+    plaza: mat('#ffffff', 1.0, 0.08, {
       map: archPresentation ? null : tex.plazaTex,
+      roughnessMap: archPresentation ? null : tex.plazaRoughnessTex,
       normalMap: tex.plazaNormalTex,
       normalScale: new THREE.Vector2(0.55, 0.55),
+      envMapIntensity: 1.25,
     }),
-    sandstone: mat('#e6cba0', 0.72, 0.04, { normalMap: tex.stoneNormalTex, normalScale: new THREE.Vector2(0.7, 0.7) }),
-    sandstoneDark: mat('#caa26b', 0.74, 0.05, { normalMap: tex.stoneNormalTex, normalScale: new THREE.Vector2(0.8, 0.8) }),
-    wallPanel: mat('#ffffff', 0.74, 0.04, {
+    sandstone: mat('#e6cba0', 0.92, 0.04, {
+      normalMap: tex.stoneNormalTex,
+      normalScale: new THREE.Vector2(0.7, 0.7),
+      roughnessMap: archPresentation ? null : tex.stoneRoughnessTex,
+      envMapIntensity: 0.85,
+    }),
+    sandstoneDark: mat('#caa26b', 0.94, 0.05, {
+      normalMap: tex.stoneNormalTex,
+      normalScale: new THREE.Vector2(0.8, 0.8),
+      roughnessMap: archPresentation ? null : tex.stoneRoughnessTex,
+      envMapIntensity: 0.82,
+    }),
+    wallPanel: mat('#ffffff', 0.92, 0.04, {
       map: archPresentation ? null : tex.wallPanelTex,
       normalMap: tex.stoneNormalTex,
       normalScale: new THREE.Vector2(0.65, 0.65),
+      roughnessMap: archPresentation ? null : tex.stoneRoughnessTex,
+      envMapIntensity: 0.85,
     }),
-    ivory: mat('#f4ebda', 0.66, 0.05),
-    roof: mat('#dcd2be', 0.84, 0.02),
-    bronze: mat('#695239', 0.36, 0.6),
-    facade: mat('#ffffff', 0.58, 0.08, {
+    ivory: mat('#f4ebda', 0.64, 0.05, { envMapIntensity: 0.95 }),
+    roof: mat('#ffffff', 0.88, 0.03, {
+      map: archPresentation ? null : tex.roofTex,
+      normalMap: tex.plazaNormalTex,
+      normalScale: new THREE.Vector2(0.32, 0.32),
+    }),
+    bronze: mat('#695239', 0.3, 0.72, { envMapIntensity: 1.35 }),
+    facade: mat('#ffffff', 1.0, 0.14, {
       map: archPresentation ? null : tex.facadeTex,
+      roughnessMap: archPresentation ? null : tex.facadeRoughnessTex,
       normalMap: tex.stoneNormalTex,
       normalScale: new THREE.Vector2(0.5, 0.5),
-      emissive: isNight ? new THREE.Color('#5a3912') : new THREE.Color('#000000'),
-      emissiveIntensity: isNight ? 0.62 : 0,
+      envMapIntensity: 1.32,
+      emissive: isNight ? new THREE.Color('#8c5718') : new THREE.Color('#000000'),
+      emissiveIntensity: isNight ? 0.92 : 0,
     }),
-    glass: mat(isNight ? '#ffd584' : '#3a7284', 0.06, 0.65, {
-      emissive: isNight ? new THREE.Color('#ffbd4a') : isGolden ? new THREE.Color('#9c6b2f') : new THREE.Color('#122d38'),
-      emissiveIntensity: isNight ? 1.05 : isGolden ? 0.25 : 0.1,
+    glass: physMat(isNight ? '#ffd584' : '#3a7284', {
+      roughness: 0.05,
+      metalness: 0.22,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.04,
+      reflectivity: 1.0,
+      envMapIntensity: 2.2,
+      emissive: isNight ? new THREE.Color('#ffbe4a') : isGolden ? new THREE.Color('#c27d32') : new THREE.Color('#122d38'),
+      emissiveIntensity: isNight ? 2.15 : isGolden ? 0.62 : 0.08,
     }),
-    gold: mat('#d7ad4e', 0.2, 0.82, {
+    gold: physMat('#d7ad4e', {
+      roughness: 0.16,
+      metalness: 0.92,
+      clearcoat: 0.45,
+      clearcoatRoughness: 0.12,
+      envMapIntensity: 1.95,
       map: archPresentation ? null : tex.domeTex,
-      emissive: isNight ? new THREE.Color('#5a4212') : new THREE.Color('#000000'),
-      emissiveIntensity: isNight ? 0.38 : 0,
+      emissive: isNight ? new THREE.Color('#704d12') : new THREE.Color('#000000'),
+      emissiveIntensity: isNight ? 0.58 : 0,
     }),
-    goldTrim: mat('#e6be60', 0.18, 0.9),
-    solar: mat('#ffffff', 0.14, 0.62, { map: archPresentation ? null : tex.solarTex }),
-    water: mat('#389db5', 0.04, 0.48, {
+    goldTrim: mat('#e6be60', 0.14, 0.94, {
+      envMapIntensity: 2.0,
+      emissive: isNight ? new THREE.Color('#523a10') : new THREE.Color('#000000'),
+      emissiveIntensity: isNight ? 0.45 : 0,
+    }),
+    solar: physMat('#ffffff', {
+      roughness: 0.11,
+      metalness: 0.72,
+      clearcoat: 0.85,
+      clearcoatRoughness: 0.08,
+      envMapIntensity: 1.85,
+      map: archPresentation ? null : tex.solarTex,
+    }),
+    water: physMat('#3298b2', {
+      roughness: 0.035,
+      metalness: 0.16,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.03,
+      reflectivity: 1.0,
+      envMapIntensity: 2.4,
       normalMap: tex.waterNormalTex,
-      normalScale: new THREE.Vector2(0.9, 0.9),
-      emissive: isNight ? new THREE.Color('#194c57') : new THREE.Color('#0c2830'),
-      emissiveIntensity: 0.38,
+      normalScale: new THREE.Vector2(0.95, 0.95),
+      emissive: isNight ? new THREE.Color('#1b5866') : new THREE.Color('#0c2830'),
+      emissiveIntensity: isNight ? 0.65 : 0.35,
     }),
     track: mat('#bd4d3e', 0.84, 0.02),
     pitch: mat('#ffffff', 0.86, 0, { map: archPresentation ? null : tex.pitchTex }),
     court: mat('#ffffff', 0.8, 0.02, { map: archPresentation ? null : tex.courtTex }),
     canopy: mat('#f8f5ee', 0.48, 0.06, {
       side: THREE.DoubleSide,
-      emissive: isNight ? new THREE.Color('#4f422b') : new THREE.Color('#000000'),
-      emissiveIntensity: isNight ? 0.4 : 0,
+      emissive: isNight ? new THREE.Color('#614f32') : new THREE.Color('#000000'),
+      emissiveIntensity: isNight ? 0.55 : 0,
     }),
-    steel: mat('#b8bec2', 0.28, 0.82),
-    iron: mat('#272e2c', 0.38, 0.72),
+    steel: mat('#b8bec2', 0.24, 0.86, { envMapIntensity: 1.4 }),
+    iron: mat('#272e2c', 0.34, 0.76, { envMapIntensity: 1.1 }),
     mainSign: mat('#ffffff', 0.32, 0.2, { map: tex.mainGateSignTex }),
     girlsSign: mat('#ffffff', 0.32, 0.2, { map: tex.girlsGateSignTex }),
-    lampGlow: new THREE.MeshBasicMaterial({ color: isNight ? '#ffdf8c' : '#fff7de' }),
+    lampGlow: new THREE.MeshStandardMaterial({
+      color: '#fff6d8',
+      emissive: isNight ? new THREE.Color('#ffcc57') : isGolden ? new THREE.Color('#ffd97a') : new THREE.Color('#fff1bd'),
+      emissiveIntensity: isNight ? 3.4 : isGolden ? 1.85 : 0.65,
+      roughness: 0.2,
+      metalness: 0.1,
+      toneMapped: false,
+      wireframe: wire,
+    }),
     aoSkirt: new THREE.MeshBasicMaterial({ color: '#142014', transparent: true, opacity: 0.2, depthWrite: false }),
     pinkTree: mat(isNight ? '#874b63' : '#e47ba4', 0.84, 0),
     treeDark: mat(isNight ? '#1f4228' : '#2d6336', 0.86, 0),
@@ -758,26 +829,82 @@ export function buildRoadsAndBoulevard(parent, M) {
     g.add(sf);
   }
 
-  // Ornamental Street Lamps & Bollards
-  for (let x = -190; x <= 190; x += 28) {
+  // Instanced Ornamental Street Lamps across Boulevard, Central Avenue, & Gate Plazas
+  const lampCoords = [];
+  for (let x = -210; x <= 210; x += 24) {
     if (Math.abs(x) > 22) {
-      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.22, 5.6, 6), M.iron);
-      pole.position.set(x, 2.8, 0);
-      g.add(pole);
-      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.45, 8, 8), M.lampGlow);
-      bulb.position.set(x, 5.8, 0);
-      g.add(bulb);
+      lampCoords.push([x, 0]);
+      lampCoords.push([x, -13]);
+      lampCoords.push([x, 13]);
     }
   }
-  for (let z = -280; z <= -40; z += 30) {
-    if (Math.abs(z + 114) > 18) {
-      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.22, 5.6, 6), M.iron);
-      pole.position.set(0, 2.8, z);
-      g.add(pole);
-      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.45, 8, 8), M.lampGlow);
-      bulb.position.set(0, 5.8, z);
-      g.add(bulb);
-    }
+  for (let z = -286; z <= -34; z += 26) {
+    if (Math.abs(z + 114) > 18) lampCoords.push([0, z]);
+  }
+  if (lampCoords.length) {
+    const lampPoles = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.14, 0.24, 5.6, 8), M.iron, lampCoords.length);
+    const lampCaps = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.55, 0.12, 0.35, 8), M.goldTrim, lampCoords.length);
+    const lampBulbs = new THREE.InstancedMesh(new THREE.SphereGeometry(0.45, 10, 8), M.lampGlow, lampCoords.length);
+    lampPoles.castShadow = true;
+    const dummy = new THREE.Object3D();
+    lampCoords.forEach(([lx, lz], i) => {
+      dummy.position.set(lx, 2.8, lz);
+      dummy.scale.setScalar(1);
+      dummy.updateMatrix();
+      lampPoles.setMatrixAt(i, dummy.matrix);
+
+      dummy.position.set(lx, 6.18, lz);
+      dummy.updateMatrix();
+      lampCaps.setMatrixAt(i, dummy.matrix);
+
+      dummy.position.set(lx, 5.82, lz);
+      dummy.updateMatrix();
+      lampBulbs.setMatrixAt(i, dummy.matrix);
+    });
+    g.add(lampPoles, lampCaps, lampBulbs);
+  }
+
+  // Instanced Promenade Bollard Lights & Plaza Benches
+  const bollardCoords = [];
+  for (const x of [-12, 12, -32, 32]) {
+    for (const z of [-130, -148, -166, -184, 34, 48, 62, 76]) bollardCoords.push([x, z]);
+  }
+  for (const x of [-66, -42, -18, 18, 42, 66]) {
+    bollardCoords.push([x, -32], [x, 82]);
+  }
+  if (bollardCoords.length) {
+    const bPosts = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.18, 0.22, 1.05, 8), M.iron, bollardCoords.length);
+    const bGlows = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.2, 0.2, 0.26, 8), M.lampGlow, bollardCoords.length);
+    const dummy = new THREE.Object3D();
+    bollardCoords.forEach(([bx, bz], i) => {
+      dummy.position.set(bx, 0.55, bz);
+      dummy.updateMatrix();
+      bPosts.setMatrixAt(i, dummy.matrix);
+      dummy.position.set(bx, 1.15, bz);
+      dummy.updateMatrix();
+      bGlows.setMatrixAt(i, dummy.matrix);
+    });
+    g.add(bPosts, bGlows);
+  }
+
+  const benchCoords = [
+    [-16, -144, Math.PI / 2], [16, -144, -Math.PI / 2],
+    [-16, -168, Math.PI / 2], [16, -168, -Math.PI / 2],
+    [-22, 44, Math.PI / 2], [22, 44, -Math.PI / 2],
+    [-36, 77, 0], [36, 77, 0],
+    [-38, -28, 0], [38, -28, 0],
+  ];
+  if (benchCoords.length) {
+    const benchSeats = new THREE.InstancedMesh(new THREE.BoxGeometry(2.6, 0.48, 0.82), M.sandstoneDark, benchCoords.length);
+    benchSeats.castShadow = true;
+    const dummy = new THREE.Object3D();
+    benchCoords.forEach(([bx, bz, ry], i) => {
+      dummy.position.set(bx, 0.36, bz);
+      dummy.rotation.set(0, ry, 0);
+      dummy.updateMatrix();
+      benchSeats.setMatrixAt(i, dummy.matrix);
+    });
+    g.add(benchSeats);
   }
 
   // Multi-Part Detailed Vehicles (with moving lane metadata!)
@@ -986,7 +1113,14 @@ export function buildCirculationOverlay(parent) {
   const makeTube = (pts, color, radius = 0.65) => {
     const curve = new THREE.CatmullRomCurve3(pts.map(([x, y, z]) => new THREE.Vector3(x, y, z)));
     const geom = new THREE.TubeGeometry(curve, 36, radius, 8, false);
-    const mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.85 });
+    const mat = new THREE.MeshStandardMaterial({
+      color,
+      emissive: new THREE.Color(color),
+      emissiveIntensity: 1.6,
+      transparent: true,
+      opacity: 0.9,
+      toneMapped: false,
+    });
     const mesh = new THREE.Mesh(geom, mat);
     g.add(mesh);
   };

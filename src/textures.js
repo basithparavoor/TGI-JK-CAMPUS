@@ -1,13 +1,13 @@
 import * as THREE from 'three';
 
-function makeCanvas(w, h, draw) {
+function makeCanvas(w, h, draw, linear = false) {
   const canvas = document.createElement('canvas');
   canvas.width = w;
   canvas.height = h;
   const ctx = canvas.getContext('2d');
   draw(ctx, w, h);
   const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.colorSpace = linear ? THREE.NoColorSpace : THREE.SRGBColorSpace;
   tex.anisotropy = 8;
   return tex;
 }
@@ -474,6 +474,136 @@ export function createCampusTextures(lighting = 'day') {
   );
   wallPanelTex.wrapS = THREE.RepeatWrapping;
 
+  // PBR Linear Roughness Maps for physically accurate sky/sun speculars
+  const facadeRoughnessTex = track(
+    makeCanvas(
+      1024,
+      256,
+      (ctx, w, h) => {
+        ctx.fillStyle = '#d4d4d4'; // Matte sandstone (~0.83)
+        ctx.fillRect(0, 0, w, h);
+        const cols = 12;
+        const cell = w / cols;
+        for (let i = 0; i < cols; i++) {
+          const cx = i * cell + cell / 2;
+          const ww = cell * 0.56;
+          const wh = 136;
+          const top = 50;
+          ctx.fillStyle = '#141414'; // Glossy reflective glass (~0.08)
+          ctx.beginPath();
+          ctx.roundRect(cx - ww / 2, top, ww, wh, [ww / 2, ww / 2, 2, 2]);
+          ctx.fill();
+          ctx.strokeStyle = '#9a9a9a'; // Mullions
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(cx, top + 6);
+          ctx.lineTo(cx, top + wh);
+          ctx.moveTo(cx - ww / 2, top + wh * 0.45);
+          ctx.lineTo(cx + ww / 2, top + wh * 0.45);
+          ctx.stroke();
+        }
+      },
+      true
+    )
+  );
+  facadeRoughnessTex.wrapS = THREE.RepeatWrapping;
+  facadeRoughnessTex.wrapT = THREE.RepeatWrapping;
+
+  const plazaRoughnessTex = track(
+    makeCanvas(
+      512,
+      512,
+      (ctx, w, h) => {
+        const step = 64;
+        for (let y = 0; y < h; y += step) {
+          for (let x = 0; x < w; x += step) {
+            // Alternating honed stone & polished marble tile sheen
+            ctx.fillStyle = (x / step + y / step) % 2 === 0 ? '#4a4a4a' : '#747474';
+            ctx.fillRect(x, y, step, step);
+            ctx.strokeStyle = '#e0e0e0'; // Rough matte grout
+            ctx.lineWidth = 3;
+            ctx.strokeRect(x, y, step, step);
+          }
+        }
+      },
+      true
+    )
+  );
+  plazaRoughnessTex.wrapS = THREE.RepeatWrapping;
+  plazaRoughnessTex.wrapT = THREE.RepeatWrapping;
+  plazaRoughnessTex.repeat.set(5, 5);
+
+  const stoneRoughnessTex = track(
+    makeCanvas(
+      256,
+      256,
+      (ctx, w, h) => {
+        ctx.fillStyle = '#c4c4c4';
+        ctx.fillRect(0, 0, w, h);
+        let s = 313;
+        const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+        for (let i = 0; i < 1800; i++) {
+          const v = 165 + Math.floor(rnd() * 60);
+          ctx.fillStyle = `rgb(${v},${v},${v})`;
+          ctx.fillRect(rnd() * w, rnd() * h, 4 + rnd() * 8, 3 + rnd() * 6);
+        }
+      },
+      true
+    )
+  );
+  stoneRoughnessTex.wrapS = THREE.RepeatWrapping;
+  stoneRoughnessTex.wrapT = THREE.RepeatWrapping;
+  stoneRoughnessTex.repeat.set(4, 2);
+
+  const asphaltRoughnessTex = track(
+    makeCanvas(
+      256,
+      256,
+      (ctx, w, h) => {
+        ctx.fillStyle = '#c8c8c8';
+        ctx.fillRect(0, 0, w, h);
+        // Slightly smoother polished tire tracks
+        ctx.fillStyle = '#9e9e9e';
+        ctx.fillRect(42, 0, 44, h);
+        ctx.fillRect(w - 86, 0, 44, h);
+        let s = 89;
+        const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+        for (let i = 0; i < 2000; i++) {
+          ctx.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.14)' : 'rgba(40,40,40,0.16)';
+          ctx.fillRect(rnd() * w, rnd() * h, 2, 2);
+        }
+      },
+      true
+    )
+  );
+  asphaltRoughnessTex.wrapS = THREE.RepeatWrapping;
+  asphaltRoughnessTex.wrapT = THREE.RepeatWrapping;
+  asphaltRoughnessTex.repeat.set(10, 10);
+
+  const roofTex = track(
+    makeCanvas(256, 256, (ctx, w, h) => {
+      ctx.fillStyle = '#ded4bf';
+      ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = 'rgba(155,140,115,0.28)';
+      ctx.lineWidth = 2;
+      for (let y = 0; y < h; y += 64) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(w, y);
+        ctx.stroke();
+      }
+      for (let x = 0; x < w; x += 64) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, h);
+        ctx.stroke();
+      }
+    })
+  );
+  roofTex.wrapS = THREE.RepeatWrapping;
+  roofTex.wrapT = THREE.RepeatWrapping;
+  roofTex.repeat.set(3, 3);
+
   const tileFloorTex = track(
     makeCanvas(256, 256, (ctx, w, h) => {
       ctx.fillStyle = '#ece5d6';
@@ -567,6 +697,11 @@ export function createCampusTextures(lighting = 'day') {
     solarTex,
     domeTex,
     wallPanelTex,
+    facadeRoughnessTex,
+    plazaRoughnessTex,
+    stoneRoughnessTex,
+    asphaltRoughnessTex,
+    roofTex,
     tileFloorTex,
     woodFloorTex,
     carpetTex,

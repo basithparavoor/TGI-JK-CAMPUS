@@ -4,6 +4,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { createCampusTextures } from './textures.js';
 import {
@@ -22,6 +23,95 @@ const LIGHTING_THEMES = {
   golden: { sky: '#ebd1b0', fogNear: 310, fogFar: 700, hemiSky: 0xffe4bd, hemiGround: 0x5c5e44, hemiInt: 1.08, sunColor: 0xffae5c, sunInt: 2.7, exposure: 1.04 },
   night: { sky: '#0b1822', fogNear: 280, fogFar: 650, hemiSky: 0x8fb0d6, hemiGround: 0x1a2c22, hemiInt: 0.72, sunColor: 0xaac4eb, sunInt: 1.1, exposure: 1.08 },
 };
+
+const ColorGradingShader = {
+  uniforms: {
+    tDiffuse: { value: null },
+    uContrast: { value: 1.06 },
+    uVibrance: { value: 0.16 },
+    uTintWarmth: { value: 0.04 },
+    uShadowTint: { value: new THREE.Color(0.95, 1.0, 0.98) },
+    uHighlightTint: { value: new THREE.Color(1.03, 1.01, 0.96) },
+    uVignette: { value: 0.16 },
+  },
+  vertexShader: `
+    varying vec2 vUv;
+    void main() {
+      vUv = uv;
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    }
+  `,
+  fragmentShader: `
+    uniform sampler2D tDiffuse;
+    uniform float uContrast;
+    uniform float uVibrance;
+    uniform float uTintWarmth;
+    uniform vec3 uShadowTint;
+    uniform vec3 uHighlightTint;
+    uniform float uVignette;
+    varying vec2 vUv;
+    void main() {
+      vec4 texel = texture2D(tDiffuse, vUv);
+      vec3 col = max(texel.rgb, vec3(0.0));
+      float luma = dot(col, vec3(0.2126, 0.7152, 0.0722));
+      float hiMask = clamp(luma * 1.1, 0.0, 1.0);
+      col *= mix(uShadowTint, uHighlightTint, hiMask);
+      col.r += uTintWarmth * 0.025 * hiMask;
+      col.b -= uTintWarmth * 0.015 * hiMask;
+      float maxC = max(col.r, max(col.g, col.b));
+      float minC = min(col.r, min(col.g, col.b));
+      float sat = maxC - minC;
+      col = mix(vec3(luma), col, 1.0 + uVibrance * (1.0 - clamp(sat, 0.0, 1.0)));
+      col = max(vec3(0.0), (col - 0.18) * uContrast + 0.18);
+      vec2 centered = vUv - 0.5;
+      float vig = 1.0 - dot(centered, centered) * uVignette * 2.2;
+      col *= clamp(vig, 0.72, 1.0);
+      gl_FragColor = vec4(col, texel.a);
+    }
+  `,
+};
+
+function createVolumetricShaftMaterial(colorHex, opacity = 0.085) {
+  return new THREE.ShaderMaterial({
+    uniforms: {
+      uColor: { value: new THREE.Color(colorHex) },
+      uOpacity: { value: opacity },
+      uTime: { value: 0 },
+    },
+    vertexShader: `
+      varying vec2 vUv;
+      varying vec3 vNormalView;
+      varying vec3 vViewPos;
+      void main() {
+        vUv = uv;
+        vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+        vViewPos = -mvPos.xyz;
+        vNormalView = normalize(normalMatrix * normal);
+        gl_Position = projectionMatrix * mvPos;
+      }
+    `,
+    fragmentShader: `
+      uniform vec3 uColor;
+      uniform float uOpacity;
+      uniform float uTime;
+      varying vec2 vUv;
+      varying vec3 vNormalView;
+      varying vec3 vViewPos;
+      void main() {
+        vec3 viewDir = normalize(vViewPos);
+        float edge = pow(abs(dot(normalize(vNormalView), viewDir)), 2.15);
+        float vFade = smoothstep(0.02, 0.35, vUv.y) * (1.0 - smoothstep(0.68, 1.0, vUv.y));
+        float shimmer = 0.88 + 0.12 * sin(uTime * 0.9 + vUv.x * 12.566);
+        float alpha = edge * vFade * uOpacity * shimmer;
+        gl_FragColor = vec4(uColor, alpha);
+      }
+    `,
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    side: THREE.DoubleSide,
+  });
+}
 
 export default function CampusScene({
   buildings,
@@ -53,6 +143,10 @@ export default function CampusScene({
   const sunRef = useRef(null);
   const hemiRef = useRef(null);
   const sceneRef = useRef(null);
+  const bloomPassRef = useRef(null);
+  const gradePassRef = useRef(null);
+  const volumetricGroupRef = useRef(null);
+  const volumetricMatsRef = useRef([]);
   const walkYRef = useRef(2.6);
 
   const selectCb = useRef(onSelectBuilding);
@@ -140,9 +234,33 @@ export default function CampusScene({
         new THREE.MeshBasicMaterial({ map: tex.skyTex, side: THREE.BackSide })
       )
     );
-    const envRT = pmrem.fromScene(envScene, 0.04);
+    // Bright HDR solar/lunar reflection disk + warm sandstone/emerald ground bounce for crisp glass/water/gold speculars
+    const envOrb = new THREE.Mesh(
+      new THREE.SphereGeometry(6.5, 16, 12),
+      new THREE.MeshBasicMaterial({
+        color:
+          settings.lighting === 'night'
+            ? new THREE.Color(1.4, 2.0, 3.2)
+            : settings.lighting === 'golden'
+            ? new THREE.Color(7.5, 4.4, 1.8)
+            : new THREE.Color(7.0, 6.6, 5.4),
+      })
+    );
+    envOrb.position.set(-28, settings.lighting === 'golden' ? 14 : 32, 20);
+    envScene.add(envOrb);
+    const bounceDisk = new THREE.Mesh(
+      new THREE.CircleGeometry(55, 24),
+      new THREE.MeshBasicMaterial({
+        color: settings.lighting === 'night' ? '#0f1f19' : '#7b8a66',
+        side: THREE.DoubleSide,
+      })
+    );
+    bounceDisk.rotation.x = -Math.PI / 2;
+    bounceDisk.position.y = -20;
+    envScene.add(bounceDisk);
+    const envRT = pmrem.fromScene(envScene, 0.035);
     scene.environment = envRT.texture;
-    scene.environmentIntensity = settings.lighting === 'night' ? 0.38 : 0.72;
+    scene.environmentIntensity = settings.lighting === 'night' ? 0.48 : 0.92;
     pmrem.dispose();
 
     const hemi = new THREE.HemisphereLight(theme.hemiSky, theme.hemiGround, theme.hemiInt);
@@ -172,17 +290,49 @@ export default function CampusScene({
     scene.add(fillLight);
 
     let composer = null;
+    bloomPassRef.current = null;
+    gradePassRef.current = null;
     if (isHigh) {
       composer = new EffectComposer(renderer);
       composer.addPass(new RenderPass(scene, camera));
-      composer.addPass(
-        new UnrealBloomPass(
-          new THREE.Vector2(host.clientWidth, host.clientHeight),
-          settings.lighting === 'night' ? 0.42 : 0.18,
-          0.52,
-          settings.lighting === 'night' ? 0.74 : 0.88
-        )
+
+      const bloomPass = new UnrealBloomPass(
+        new THREE.Vector2(host.clientWidth, host.clientHeight),
+        settings.lighting === 'night' ? 0.54 : settings.lighting === 'golden' ? 0.28 : 0.16,
+        0.58,
+        settings.lighting === 'night' ? 0.8 : settings.lighting === 'golden' ? 0.92 : 1.02
       );
+      bloomPass.enabled = settings.bloom !== false;
+      bloomPassRef.current = bloomPass;
+      composer.addPass(bloomPass);
+
+      const gradePass = new ShaderPass(ColorGradingShader);
+      if (settings.lighting === 'night') {
+        gradePass.uniforms.uContrast.value = 1.09;
+        gradePass.uniforms.uVibrance.value = 0.2;
+        gradePass.uniforms.uTintWarmth.value = -0.2;
+        gradePass.uniforms.uShadowTint.value.set(0.88, 0.96, 1.08);
+        gradePass.uniforms.uHighlightTint.value.set(1.06, 0.98, 0.88);
+        gradePass.uniforms.uVignette.value = 0.24;
+      } else if (settings.lighting === 'golden') {
+        gradePass.uniforms.uContrast.value = 1.08;
+        gradePass.uniforms.uVibrance.value = 0.22;
+        gradePass.uniforms.uTintWarmth.value = 0.55;
+        gradePass.uniforms.uShadowTint.value.set(0.95, 0.92, 0.98);
+        gradePass.uniforms.uHighlightTint.value.set(1.08, 0.99, 0.86);
+        gradePass.uniforms.uVignette.value = 0.18;
+      } else {
+        gradePass.uniforms.uContrast.value = 1.05;
+        gradePass.uniforms.uVibrance.value = 0.15;
+        gradePass.uniforms.uTintWarmth.value = 0.12;
+        gradePass.uniforms.uShadowTint.value.set(0.95, 1.0, 0.98);
+        gradePass.uniforms.uHighlightTint.value.set(1.03, 1.01, 0.96);
+        gradePass.uniforms.uVignette.value = 0.14;
+      }
+      gradePass.enabled = settings.colorGrading !== false;
+      gradePassRef.current = gradePass;
+      composer.addPass(gradePass);
+
       composer.addPass(new OutputPass());
     }
 
@@ -249,6 +399,57 @@ export default function CampusScene({
     const circGroup = buildCirculationOverlay(root);
     circGroup.visible = Boolean(settings.showCirculation);
     circulationRef.current = circGroup;
+
+    // Volumetric Sun & Lantern Light Shafts
+    const volumetricGroup = new THREE.Group();
+    volumetricGroup.visible = settings.volumetrics !== false && viewMode !== 'wireframe';
+    root.add(volumetricGroup);
+    volumetricGroupRef.current = volumetricGroup;
+
+    const beamSpecs =
+      settings.lighting === 'night'
+        ? [
+            { x: 48, z: -152, topR: 7, botR: 18, h: 78, color: '#ffd98a', op: 0.08 },
+            { x: 0, z: -20, topR: 5, botR: 15, h: 62, color: '#ffe3a3', op: 0.065 },
+            { x: 0, z: 20, topR: 5, botR: 15, h: 62, color: '#ffe3a3', op: 0.065 },
+            { x: 112, z: -68, topR: 6, botR: 16, h: 66, color: '#ffd685', op: 0.06 },
+          ]
+        : [
+            { x: 48, z: -152, topR: 12, botR: 36, h: 170, color: settings.lighting === 'golden' ? '#ffbe6b' : '#fff3d4', op: settings.lighting === 'golden' ? 0.105 : 0.06 },
+            { x: 0, z: 0, topR: 11, botR: 34, h: 155, color: settings.lighting === 'golden' ? '#ffc478' : '#fff6de', op: settings.lighting === 'golden' ? 0.085 : 0.048 },
+            { x: 112, z: -68, topR: 10, botR: 28, h: 145, color: settings.lighting === 'golden' ? '#ffbe6b' : '#fff3d4', op: settings.lighting === 'golden' ? 0.08 : 0.045 },
+            { x: 0, z: 54, topR: 10, botR: 28, h: 145, color: settings.lighting === 'golden' ? '#ffc478' : '#fff6de', op: settings.lighting === 'golden' ? 0.08 : 0.045 },
+          ];
+
+    const initSunQuat = new THREE.Quaternion();
+    if (settings.lighting !== 'night') {
+      const hour = Number(settings.sunHour) || 12;
+      const norm = Math.max(0, Math.min(1, (hour - 6) / 14));
+      const angle = norm * Math.PI;
+      const sx = -Math.cos(angle) * 240;
+      const sy = Math.max(24, Math.sin(angle) * 230);
+      const sz = 110 + Math.sin(angle) * 35;
+      initSunQuat.setFromUnitVectors(
+        new THREE.Vector3(0, 1, 0),
+        new THREE.Vector3(sx, sy, sz).normalize()
+      );
+    }
+
+    const vMats = [];
+    const beamGeomCache = [];
+    beamSpecs.forEach((sp) => {
+      const mat = createVolumetricShaftMaterial(sp.color, sp.op);
+      const geom = new THREE.CylinderGeometry(sp.topR, sp.botR, sp.h, 24, 1, true);
+      geom.translate(0, sp.h / 2, 0);
+      const mesh = new THREE.Mesh(geom, mat);
+      mesh.position.set(sp.x, 0.2, sp.z);
+      mesh.quaternion.copy(initSunQuat);
+      mesh.renderOrder = 3;
+      volumetricGroup.add(mesh);
+      vMats.push(mat);
+      beamGeomCache.push(geom);
+    });
+    volumetricMatsRef.current = vMats;
 
     const clickable = [];
     const groupMap = {};
@@ -515,9 +716,13 @@ export default function CampusScene({
         ringMesh.scale.set(ringMesh.userData.rx * pulse, ringMesh.userData.rz * pulse, 1);
       }
 
-      // Animate water ripples, fountain sprays, and boulevard traffic
-      tex.waterNormalTex.offset.x = (now * 0.00003) % 1;
-      tex.waterNormalTex.offset.y = (now * 0.00002) % 1;
+      // Animate water ripples, fountain sprays, volumetric shimmer, and boulevard traffic
+      tex.waterNormalTex.offset.x = (now * 0.000035) % 1;
+      tex.waterNormalTex.offset.y = (now * 0.000024) % 1;
+      const tSec = now * 0.001;
+      vMats.forEach((vm) => {
+        vm.uniforms.uTime.value = tSec;
+      });
       fountainSprays.forEach((jet, idx) => {
         const s = 0.88 + Math.sin(now * 0.008 + idx) * 0.16;
         jet.scale.set(1, s, 1);
@@ -545,6 +750,8 @@ export default function CampusScene({
       renderer.domElement.removeEventListener('pointermove', onPointerMove);
       controls.dispose();
       envRT.dispose();
+      vMats.forEach((vm) => vm.dispose());
+      beamGeomCache.forEach((g) => g.dispose());
       composer?.dispose();
       renderer.dispose();
       tex.disposeAll();
@@ -592,7 +799,25 @@ export default function CampusScene({
     sun.color.setHSL(0.08 + (1 - lowSun) * 0.04, 0.25 + lowSun * 0.65, 0.72 + (1 - lowSun) * 0.2);
     sun.intensity = 1.6 + Math.sin(angle) * 1.15;
     hemi.intensity = 0.85 + Math.sin(angle) * 0.5;
+
+    // Tilt volumetric shafts dynamically toward the live sun vector
+    if (volumetricGroupRef.current) {
+      const sunDir = new THREE.Vector3(x, y, z).normalize();
+      const up = new THREE.Vector3(0, 1, 0);
+      const q = new THREE.Quaternion().setFromUnitVectors(up, sunDir);
+      volumetricGroupRef.current.children.forEach((beam) => beam.quaternion.copy(q));
+    }
   }, [settings.sunHour, settings.lighting]);
+
+  // Real-time Bloom, Volumetrics & Color Grading toggles without rebuilding scene
+  useEffect(() => {
+    if (bloomPassRef.current) bloomPassRef.current.enabled = settings.bloom !== false;
+    if (gradePassRef.current) gradePassRef.current.enabled = settings.colorGrading !== false;
+    if (volumetricGroupRef.current) {
+      volumetricGroupRef.current.visible =
+        settings.volumetrics !== false && settings.viewMode !== 'wireframe';
+    }
+  }, [settings.bloom, settings.volumetrics, settings.colorGrading, settings.viewMode]);
 
   // Dynamic Atmospheric Mist adjustment without rebuilding scene
   useEffect(() => {

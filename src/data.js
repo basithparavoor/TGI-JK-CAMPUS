@@ -780,4 +780,7 @@ export const DEFAULT_SETTINGS = {
   walkMode: false,
   measureMode: false,
   mist: false,
+  bloom: true,
+  volumetrics: true,
+  colorGrading: true,
 };

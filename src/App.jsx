@@ -1084,6 +1084,73 @@ export default function App() {
                         <Zap size={13} /> 60fps Eco Mode
                       </button>
                     </div>
+
+                    {settings.quality === 'high' && (
+                      <div className="toggle-list" style={{ marginTop: 10 }}>
+                        <button
+                          type="button"
+                          role="switch"
+                          aria-checked={settings.bloom !== false}
+                          className="toggle-row"
+                          onClick={() => updateSetting('bloom', settings.bloom === false)}
+                        >
+                          <div className="toggle-row-left">
+                            <span className={`toggle-icon ${settings.bloom !== false ? 'on' : ''}`}>
+                              <Sparkles size={14} />
+                            </span>
+                            <div>
+                              <strong>Emissive HDR Bloom</strong>
+                              <small>Selective glow on lamps, domes &amp; night glass</small>
+                            </div>
+                          </div>
+                          <span className={`toggle-pill ${settings.bloom !== false ? 'on' : ''}`}>
+                            <i />
+                          </span>
+                        </button>
+
+                        <button
+                          type="button"
+                          role="switch"
+                          aria-checked={settings.volumetrics !== false}
+                          className="toggle-row"
+                          onClick={() => updateSetting('volumetrics', settings.volumetrics === false)}
+                        >
+                          <div className="toggle-row-left">
+                            <span className={`toggle-icon ${settings.volumetrics !== false ? 'on' : ''}`}>
+                              <Sun size={14} />
+                            </span>
+                            <div>
+                              <strong>Volumetric Light Shafts</strong>
+                              <small>Dynamic solar god-rays &amp; gate light cones</small>
+                            </div>
+                          </div>
+                          <span className={`toggle-pill ${settings.volumetrics !== false ? 'on' : ''}`}>
+                            <i />
+                          </span>
+                        </button>
+
+                        <button
+                          type="button"
+                          role="switch"
+                          aria-checked={settings.colorGrading !== false}
+                          className="toggle-row"
+                          onClick={() => updateSetting('colorGrading', settings.colorGrading === false)}
+                        >
+                          <div className="toggle-row-left">
+                            <span className={`toggle-icon ${settings.colorGrading !== false ? 'on' : ''}`}>
+                              <Eye size={14} />
+                            </span>
+                            <div>
+                              <strong>Filmic Color Grading</strong>
+                              <small>ACES tone contrast, vibrance &amp; architectural vignette</small>
+                            </div>
+                          </div>
+                          <span className={`toggle-pill ${settings.colorGrading !== false ? 'on' : ''}`}>
+                            <i />
+                          </span>
+                        </button>
+                      </div>
+                    )}
                   </div>
 
                   {/* Architectural Layers & Guides */}
